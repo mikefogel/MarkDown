@@ -20,6 +20,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ### 1. Dateien öffnen
 - **Primär per Drag & Drop** auf das Fenster, kein „Datei öffnen“-Menü
 - Wird eine Datei auf die Dokumentansicht gezogen, fängt der Viewer die `file://`-Navigation ab und öffnet sie im Viewer
+- „✕ Schließen“ (`Strg+W`) führt zurück zur Startseite. Ohne Schließen öffnet der nächste Start automatisch die zuletzt offene Datei wieder
 - Zusätzlich Kommandozeilenargument und „Öffnen mit“ des Systems
 - Startseite mit Liste der zuletzt geöffneten Dateien: nur Dateien, die der Anwender selbst öffnet (Drag & Drop, Startargument, Auswahl in der Liste) – nicht per Link, Baum oder Suche erreichte Dateien
 
@@ -31,6 +32,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Relative Pfade beziehen sich auf die Datei, in der sie stehen
 - Überschriften-Anker im GitHub-Stil (`#mein-abschnitt`)
 - Hinweisboxen im GitHub-Stil (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`)
+- Wiki-/Obsidian-Links: `[[Seite]]`, `[[Seite|Text]]`, `[[Seite#Abschnitt]]`, `![[Bild.png]]` (Suche im Ordner des Dokuments, dann in bis zu zwei Ordnern darüber); sie zählen im Dokumentenbaum wie normale Links
 - YAML-Front-Matter als eingeklappte Metadaten-Tabelle
 - Links auf einen Ordner öffnen dessen `README.md`/`index.md`
 - Komfort: Kopieren-Button an Codeblöcken, Anker-Symbol an Überschriften, Bilder per Klick vergrößern, Lesefortschrittsbalken (nicht im Druck)

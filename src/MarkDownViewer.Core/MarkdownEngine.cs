@@ -210,7 +210,7 @@ public sealed partial class MarkdownEngine
     [GeneratedRegex(@"^([A-Za-z0-9_\- ]+):\s*(.*)$")]
     private static partial Regex FrontMatterLineRegex();
 
-    private static MarkdownDocument Parse(string path) => Markdown.Parse(File.ReadAllText(path), Pipeline);
+    private static MarkdownDocument Parse(string path) => Markdown.Parse(WikiLinks.Rewrite(File.ReadAllText(path), Path.GetDirectoryName(Path.GetFullPath(path))!), Pipeline);
 
     private static string Template(string body, string title, RenderOptions o)
     {

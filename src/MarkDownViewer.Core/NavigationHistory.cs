@@ -14,6 +14,8 @@ public sealed class NavigationHistory
     public bool CanGoBack => _back.Count > 0;
     public bool CanGoForward => _forward.Count > 0;
 
+    public void Clear() { _back.Clear(); _forward.Clear(); Current = null; }
+
     public void Navigate(HistoryEntry entry)
     {
         if (Current is not null) _back.Add(Current);

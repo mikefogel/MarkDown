@@ -9,6 +9,8 @@ public sealed class AppSettings
 
     /// <summary>"light", "dark" oder null (System).</summary>
     public string? Theme { get; set; }
+    /// <summary>Datei, die beim Beenden offen war (null, wenn zuletzt „Schließen“ gewählt wurde).</summary>
+    public string? ResumeFile { get; set; }
     public List<string> Recent { get; set; } = [];
 
     public static AppSettings Load()

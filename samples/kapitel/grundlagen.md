@@ -45,3 +45,7 @@ Springe zu [Text](#text) oder zu den [Aufgaben](#aufgaben).
 
 > [!CAUTION]
 > Vorsicht, hier wird es gefährlich.
+
+## Wiki-Links
+
+Auch Obsidian-Schreibweise funktioniert: [[diagramme]], [[diagramme|mit eigenem Text]] oder [[index#Beispiel]].

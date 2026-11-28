@@ -43,6 +43,7 @@ public partial class MainWindow
                         break;
                     case "printnow": _pendingPrint = true; await NavigateToAsync(new HistoryEntry(_history.Current!.Path, arg == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle)); break;
                     case "printdialog": _ = PrintAsync(); break;
+                    case "close": CloseDocument(); break;
                     case "quit": Close(); break;
                 }
                 await Task.Delay(600);

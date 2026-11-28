@@ -231,3 +231,36 @@ public class FeatureTests
         Assert.Equal(LinkKind.LocalFile, LinkResolver.Resolve("leer", d.Root).Kind);
     }
 }
+
+public class WikiLinkTests
+{
+    [Fact]
+    public void Rewrites_wiki_links_embeds_and_leaves_code_alone()
+    {
+        using var d = new TestDir();
+        d.Write("Seite.md", "# Seite");
+        d.Write("sub/Tief.md", "# Tief");
+        d.Write("bilder/Foto.png", "x");
+        var md = "[[Seite]] [[Seite|Text]] [[Seite#Mein Abschnitt]] [[Tief]] [[#Lokal]] ![[Foto.png]] [[Fehlt]]\n`[[Seite]]`\n```\n[[Seite]]\n```\n";
+        var r = WikiLinks.Rewrite(md, d.Root);
+        Assert.Contains("[Seite](Seite.md)", r);
+        Assert.Contains("[Text](Seite.md)", r);
+        Assert.Contains("[Seite › Mein Abschnitt](Seite.md#mein-abschnitt)", r);
+        Assert.Contains("[Tief](sub/Tief.md)", r);
+        Assert.Contains("[Lokal](#lokal)", r);
+        Assert.Contains("![Foto.png](bilder/Foto.png)", r);
+        Assert.Contains("[Fehlt](Fehlt.md)", r);
+        Assert.Contains("`[[Seite]]`", r);
+        Assert.Contains("```\n[[Seite]]\n```", r);
+    }
+
+    [Fact]
+    public void Wiki_links_are_followed_in_the_document_tree()
+    {
+        using var d = new TestDir();
+        var f = d.Write("index.md", "# I\n[[Kapitel]]");
+        d.Write("Kapitel.md", "# K");
+        var linked = new MarkdownEngine().GetLinkedMarkdownFiles(f);
+        Assert.Single(linked);
+    }
+}

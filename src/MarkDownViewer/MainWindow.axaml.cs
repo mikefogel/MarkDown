@@ -57,9 +57,13 @@ public partial class MainWindow : Window
             StartDebugHooks();
             if (_startupPath is not null && File.Exists(_startupPath))
                 await OpenFileAsync(_startupPath, remember: true);
+            else if (_settings.ResumeFile is { } resume && File.Exists(resume))
+                await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen
         };
         Closed += async (_, _) =>
         {
+            _settings.ResumeFile = _history.Current is { Mode: ViewMode.Normal } c ? c.Path : null;
+            _settings.Save();
             _watcher?.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
@@ -109,6 +113,7 @@ public partial class MainWindow : Window
         var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment);
         _allowedUrl = url;
         StartScreen.IsVisible = false;
+        CloseButton.IsEnabled = true;
         Web.IsVisible = true;
         Web.Navigate(new Uri(url));
 
@@ -127,6 +132,32 @@ public partial class MainWindow : Window
         {
             _ = RefreshSidebarAsync(entry.Path);
         }
+    }
+
+    /// <summary>Dokument schließen und zur Startseite zurückkehren (die Wiederaufnahme beim nächsten Start entfällt dann).</summary>
+    private void OnCloseDocument(object? sender, RoutedEventArgs e) => CloseDocument();
+
+    private void CloseDocument()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        _history.Clear();
+        _treeDocs = [];
+        _allowedUrl = null;
+        _sidebarRefresh++;
+        OutlineTree.ItemsSource = null;
+        DocTree.ItemsSource = null;
+        SearchResults.ItemsSource = null;
+        TreeSearchStatus.Text = "";
+        Web.IsVisible = false;
+        StartScreen.IsVisible = true;
+        CloseButton.IsEnabled = false;
+        BackButton.IsEnabled = ForwardButton.IsEnabled = false;
+        PathText.Text = "";
+        Title = "MarkDown Viewer";
+        _settings.ResumeFile = null;
+        _settings.Save();
+        RefreshRecent();
     }
 
     private async Task CaptureScrollAsync()
@@ -481,6 +512,7 @@ public partial class MainWindow : Window
         var alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         if (alt && e.Key == Key.Left) { e.Handled = true; await GoAsync(true); }
         else if (alt && e.Key == Key.Right) { e.Handled = true; await GoAsync(false); }
+        else if (ctrl && e.Key == Key.W) { e.Handled = true; CloseDocument(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (ctrl && e.Key == Key.P) { e.Handled = true; await PrintAsync(); }
         else if (ctrl && (e.Key is Key.OemPlus or Key.Add)) { e.Handled = true; await SetZoomAsync(_zoom + 0.1); }
