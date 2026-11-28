@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+  <!-- Dokument mit umgeknickter Ecke -->
+  <path d="M68 40h82l44 44v118a14 14 0 0 1-14 14H68a14 14 0 0 1-14-14V54a14 14 0 0 1 14-14z" fill="#fff"/>
+  <path d="M150 40v32a12 12 0 0 0 12 12h32z" fill="#bfdbfe"/>
+  <!-- M und Pfeil nach unten (Markdown-Zeichen) -->
+  <path d="M76 176v-48l20 24 20-24v48" fill="none" stroke="#1e3a8a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M158 128v44m-20-20l20 22 20-22" fill="none" stroke="#1e3a8a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

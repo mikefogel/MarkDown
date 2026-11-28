@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         x:Class="MarkDownViewer.MainWindow"
-        Title="MarkDown Viewer" Width="1240" Height="820" MinWidth="720" MinHeight="420"
+        Title="MarkDown Viewer" Icon="avares://MarkDownViewer/Assets/icon.png" Width="1240" Height="820" MinWidth="720" MinHeight="420"
         DragDrop.AllowDrop="True">
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"

@@ -1,3 +1,5 @@
+<p align="center"><img src="src/MarkDownViewer/Assets/icon.png" width="96" alt="Logo"></p>
+
 <h1 align="center">MarkDown Viewer</h1>
 
 <p align="center">
