@@ -41,7 +41,21 @@ public static partial class LinkResolver
         return FromPath(full, fragment);
     }
 
-    private static ResolvedLink FromPath(string path, string? fragment) =>
+    public static readonly string[] IndexNames = ["README.md", "readme.md", "Readme.md", "index.md", "Index.md"];
+
+    /// <summary>Ein Link auf einen Ordner zeigt auf dessen README.md/index.md, falls vorhanden.</summary>
+    private static ResolvedLink FromPath(string path, string? fragment)
+    {
+        if (Directory.Exists(path))
+            foreach (var name in IndexNames)
+            {
+                var candidate = Path.Combine(path, name);
+                if (File.Exists(candidate)) { path = candidate; break; }
+            }
+        return Make(path, fragment);
+    }
+
+    private static ResolvedLink Make(string path, string? fragment) =>
         new(IsMarkdown(path) ? LinkKind.Markdown : LinkKind.LocalFile, Path.GetFullPath(path),
             string.IsNullOrEmpty(fragment) ? null : fragment);
 

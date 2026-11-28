@@ -21,7 +21,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - **Primär per Drag & Drop** auf das Fenster, kein „Datei öffnen“-Menü
 - Wird eine Datei auf die Dokumentansicht gezogen, fängt der Viewer die `file://`-Navigation ab und öffnet sie im Viewer
 - Zusätzlich Kommandozeilenargument und „Öffnen mit“ des Systems
-- Startseite mit Liste der zuletzt geöffneten Dateien
+- Startseite mit Liste der zuletzt geöffneten Dateien: nur Dateien, die der Anwender selbst öffnet (Drag & Drop, Startargument, Auswahl in der Liste) – nicht per Link, Baum oder Suche erreichte Dateien
 
 ### 2. Darstellung
 - CommonMark + GFM: Tabellen, Task-Listen, Fußnoten, Autolinks, Durchgestrichen, Emoji, Definitionslisten u. a.
@@ -30,6 +30,10 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Mathe (KaTeX), Code mit Syntax-Highlighting (Hell/Dunkel)
 - Relative Pfade beziehen sich auf die Datei, in der sie stehen
 - Überschriften-Anker im GitHub-Stil (`#mein-abschnitt`)
+- Hinweisboxen im GitHub-Stil (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`)
+- YAML-Front-Matter als eingeklappte Metadaten-Tabelle
+- Links auf einen Ordner öffnen dessen `README.md`/`index.md`
+- Komfort: Kopieren-Button an Codeblöcken, Anker-Symbol an Überschriften, Bilder per Klick vergrößern, Lesefortschrittsbalken (nicht im Druck)
 
 ### 3. Navigation (Kernfeature)
 - Klick auf Link zu einer `.md`-Datei öffnet sie im Viewer, auch mit `#anker`

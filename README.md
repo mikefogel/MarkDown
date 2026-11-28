@@ -59,7 +59,9 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 - Tabellen, Aufgabenlisten, Fußnoten, Durchgestrichenes, Emoji
 - **Mermaid**-Diagramme (Flussdiagramm, Sequenz, …), **SVG**, Bilder (lokal und aus dem Netz)
 - **Formeln** mit KaTeX (`$E=mc^2$`)
-- Code mit Syntax-Highlighting
+- Code mit Syntax-Highlighting und **Kopieren**-Button
+- **Hinweisboxen** (`> [!NOTE]`, `TIP`, `WARNING` …), YAML-Front-Matter als aufklappbare Metadaten
+- Links auf Ordner öffnen deren `README.md`/`index.md`; Bilder lassen sich per Klick vergrößern
 - Gliederung der aktuellen Datei in der Seitenleiste
 
 ### Hell und Dunkel

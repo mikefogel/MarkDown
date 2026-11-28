@@ -195,3 +195,39 @@ public class RootRelativeTests
         Assert.Contains("src=\"b/bild.png\"", html);
     }
 }
+
+public class FeatureTests
+{
+    private static string Render(string file) =>
+        new MarkdownEngine().RenderPage(file, new RenderOptions(ViewMode.Normal, "light", 0, "/t/a/", "N", p => p));
+
+    [Fact]
+    public void Github_alerts_render_as_alert_blocks()
+    {
+        using var d = new TestDir();
+        var html = Render(d.Write("a.md", "# T\n\n> [!WARNING]\n> Vorsicht\n"));
+        Assert.Contains("markdown-alert-warning", html);
+    }
+
+    [Fact]
+    public void Front_matter_becomes_collapsible_metadata_table()
+    {
+        using var d = new TestDir();
+        var html = Render(d.Write("a.md", "---\ntitle: \"Hallo <b>\"\nautor: Mike\n---\n# T\n"));
+        Assert.Contains("class=\"frontmatter\"", html);
+        Assert.Contains("<th>autor</th><td>Mike</td>", html);
+        Assert.Contains("Hallo &lt;b&gt;", html);
+    }
+
+    [Fact]
+    public void Folder_link_resolves_to_its_index_or_readme()
+    {
+        using var d = new TestDir();
+        var idx = d.Write("sub/README.md", "# Sub");
+        var r = LinkResolver.Resolve("sub/", d.Root);
+        Assert.Equal(LinkKind.Markdown, r.Kind);
+        Assert.Equal(Path.GetFullPath(idx), r.Path);
+        Directory.CreateDirectory(Path.Combine(d.Root, "leer"));
+        Assert.Equal(LinkKind.LocalFile, LinkResolver.Resolve("leer", d.Root).Kind);
+    }
+}

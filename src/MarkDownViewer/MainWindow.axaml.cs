@@ -56,7 +56,7 @@ public partial class MainWindow : Window
             _server = await LocalServer.StartAsync(_engine);
             StartDebugHooks();
             if (_startupPath is not null && File.Exists(_startupPath))
-                await OpenFileAsync(_startupPath);
+                await OpenFileAsync(_startupPath, remember: true);
         };
         Closed += async (_, _) =>
         {
@@ -67,11 +67,13 @@ public partial class MainWindow : Window
 
     // ---------- Öffnen & Navigation ----------
 
-    private async Task OpenFileAsync(string path, string? fragment = null)
+    /// <param name="remember">true nur für Dateien, die der Anwender selbst öffnet (Drag &amp; Drop, Startargument, Liste) – nicht für Links, Baum oder Suche.</param>
+    private async Task OpenFileAsync(string path, string? fragment = null, bool remember = false)
     {
         path = Path.GetFullPath(path);
         if (!File.Exists(path)) return;
         if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
+        if (remember) { _settings.AddRecent(path); RefreshRecent(); }
         await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment));
     }
 
@@ -123,8 +125,6 @@ public partial class MainWindow : Window
         WatchFile(entry.Path);
         if (entry.Mode == ViewMode.Normal)
         {
-            _settings.AddRecent(entry.Path);
-            RefreshRecent();
             _ = RefreshSidebarAsync(entry.Path);
         }
     }
@@ -169,7 +169,11 @@ public partial class MainWindow : Window
             // Wird eine Datei auf das WebView gezogen, navigiert es zu file:// – wir öffnen sie im Viewer.
             var local = uri.LocalPath;
             var frag = uri.Fragment.Length > 1 ? Uri.UnescapeDataString(uri.Fragment[1..]) : null;
-            Dispatcher.UIThread.Post(async () => await RouteLocalAsync(local, frag));
+            Dispatcher.UIThread.Post(async () =>
+            {
+                if (LinkResolver.IsMarkdown(local) && File.Exists(local)) { _settings.AddRecent(Path.GetFullPath(local)); RefreshRecent(); }
+                await RouteLocalAsync(local, frag);
+            });
         }
         else if (uri.Scheme is "http" or "https" or "mailto" or "tel")
         {
@@ -232,7 +236,7 @@ public partial class MainWindow : Window
         var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.Path.LocalPath;
         if (path is null) return;
         if (Directory.Exists(path)) return;
-        await OpenFileAsync(path);
+        await OpenFileAsync(path, remember: true);
     }
 
     // ---------- Sidebar ----------
@@ -504,7 +508,7 @@ public partial class MainWindow : Window
         if (RecentList.SelectedItem is ListBoxItem { Tag: string path })
         {
             RecentList.SelectedItem = null;
-            await OpenFileAsync(path);
+            await OpenFileAsync(path, remember: true);
         }
     }
 }

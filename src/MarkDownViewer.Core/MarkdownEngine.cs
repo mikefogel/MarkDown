@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
+using Markdig.Extensions.Yaml;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -29,6 +30,7 @@ public sealed partial class MarkdownEngine
         .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
         .UseAdvancedExtensions()
         .UseYamlFrontMatter()
+        .UseAlertBlocks()
         .UseEmojiAndSmiley()
         .Build();
 
@@ -159,7 +161,11 @@ public sealed partial class MarkdownEngine
                     }
                     else
                     {
-                        attrs.AddProperty("data-target", Path.GetRelativePath(dir, r.Path).Replace('\\', '/'));
+                        var rel = Path.GetRelativePath(dir, r.Path).Replace('\\', '/');
+                        attrs.AddProperty("data-target", rel);
+                        // Ordner-Link → konkrete README/index-Datei, damit die Navigation sie als Markdown erkennt
+                        if (r.Kind == LinkKind.Markdown && !LinkResolver.IsMarkdown((link.Url ?? "").Split('#', '?')[0]))
+                            link.Url = string.Join('/', rel.Split('/').Select(Uri.EscapeDataString)) + (r.Fragment is null ? "" : "#" + Uri.EscapeDataString(r.Fragment));
                         if (included is not null || IsRootRelative(link.Url))
                             link.Url = o.FileUrl(r.Path) + (r.Fragment is null ? "" : "#" + Uri.EscapeDataString(r.Fragment));
                     }
@@ -171,7 +177,7 @@ public sealed partial class MarkdownEngine
         var renderer = new HtmlRenderer(sw);
         Pipeline.Setup(renderer);
         renderer.Render(doc);
-        var html = sw.ToString();
+        var html = FrontMatterHtml(doc) + sw.ToString();
 
         html = SrcRegex().Replace(html, m =>
         {
@@ -182,6 +188,27 @@ public sealed partial class MarkdownEngine
         });
         return html;
     }
+
+    /// <summary>YAML-Kopfblock als aufklappbare Metadaten-Tabelle (wie auf GitHub, nur eingeklappt).</summary>
+    private static string FrontMatterHtml(MarkdownDocument doc)
+    {
+        if (doc.FirstOrDefault() is not YamlFrontMatterBlock fm) return "";
+        var rows = new List<(string Key, string Value)>();
+        foreach (var line in fm.Lines.Lines.Take(fm.Lines.Count).Select(l => l.Slice.ToString()))
+        {
+            var m = FrontMatterLineRegex().Match(line);
+            if (m.Success) rows.Add((m.Groups[1].Value, m.Groups[2].Value.Trim().Trim('"', '\'')));
+            else if (rows.Count > 0 && line.Trim().Length > 0)
+                rows[^1] = (rows[^1].Key, (rows[^1].Value + " " + line.Trim().TrimStart('-', ' ')).Trim());
+        }
+        if (rows.Count == 0) return "";
+        var sb = new StringBuilder("<details class=\"frontmatter\"><summary>Metadaten</summary><table>");
+        foreach (var (k, v) in rows) sb.Append("<tr><th>").Append(Enc(k)).Append("</th><td>").Append(Enc(v)).Append("</td></tr>");
+        return sb.Append("</table></details>").ToString();
+    }
+
+    [GeneratedRegex(@"^([A-Za-z0-9_\- ]+):\s*(.*)$")]
+    private static partial Regex FrontMatterLineRegex();
 
     private static MarkdownDocument Parse(string path) => Markdown.Parse(File.ReadAllText(path), Pipeline);
 

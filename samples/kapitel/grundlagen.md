@@ -31,3 +31,17 @@ public static int Fibonacci(int n) =>
 ## Sprung innerhalb der Datei
 
 Springe zu [Text](#text) oder zu den [Aufgaben](#aufgaben).
+
+## Hinweisboxen
+
+> [!NOTE]
+> Eine Notiz im GitHub-Stil.
+
+> [!TIP]
+> Tipp: Fahre mit der Maus über einen Codeblock – dort erscheint ein **Kopieren**-Button.
+
+> [!WARNING]
+> Warnung: Fehlende Dateien werden rot durchgestrichen dargestellt.
+
+> [!CAUTION]
+> Vorsicht, hier wird es gefährlich.
