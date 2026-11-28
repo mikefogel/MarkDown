@@ -71,7 +71,12 @@ public static partial class WikiLinks
     private static string DefaultName(string target, bool embed) =>
         Path.HasExtension(target) && (embed || LinkResolver.IsMarkdown(target)) ? target : target + ".md";
 
-    /// <summary>Sucht die Datei im Ordner des Dokuments, dann (wie ein Vault) in bis zu zwei Ordnern darüber samt Unterordnern.</summary>
+    private static readonly Dictionary<string, (DateTime At, string? Path)> Cache = new();
+
+    /// <summary>
+    /// Sucht die Datei im Ordner des Dokuments, dann in dessen Unterordnern und im übergeordneten Ordner samt Unterordnern.
+    /// Die Suche ist begrenzt (Anzahl Einträge, Zeit) und wird kurz zwischengespeichert, damit sie nie hängen kann.
+    /// </summary>
     private static string? Find(string target, string baseDir, bool embed)
     {
         var name = DefaultName(target, embed);
@@ -79,14 +84,43 @@ public static partial class WikiLinks
         var direct = Path.Combine(baseDir, rel);
         if (File.Exists(direct)) return direct;
 
+        var key = baseDir + "\0" + rel;
+        lock (Cache)
+            if (Cache.TryGetValue(key, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(10)) return c.Path;
+
+        var fileName = Path.GetFileName(rel);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var budget = 20000;
+        string? found = null;
         var dir = baseDir;
-        for (var up = 0; up < 3 && dir is not null; up++, dir = Path.GetDirectoryName(dir))
+        // höchstens eine Ebene nach oben, und nie bis zur Wurzel des Laufwerks
+        for (var up = 0; up < 2 && dir is not null && found is null; up++, dir = Path.GetDirectoryName(dir))
         {
+            if (up > 0 && dir.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries).Length < 3) break;
+            found = Search(dir, fileName, ref budget, sw);
+        }
+        lock (Cache) Cache[key] = (DateTime.UtcNow, found);
+        return found;
+    }
+
+    private static string? Search(string root, string fileName, ref int budget, System.Diagnostics.Stopwatch sw)
+    {
+        var queue = new Queue<string>();
+        queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            var d = queue.Dequeue();
             try
             {
-                var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive };
-                var hit = Directory.EnumerateFiles(dir, Path.GetFileName(rel), opts).Take(1).FirstOrDefault();
-                if (hit is not null) return hit;
+                foreach (var entry in Directory.EnumerateFileSystemEntries(d))
+                {
+                    if (--budget < 0 || sw.ElapsedMilliseconds > 400) return null;
+                    var n = Path.GetFileName(entry);
+                    if (string.Equals(n, fileName, StringComparison.OrdinalIgnoreCase) && File.Exists(entry)) return entry;
+                    if (!n.StartsWith('.') && n is not ("node_modules" or "bin" or "obj") && Directory.Exists(entry)
+                        && (File.GetAttributes(entry) & FileAttributes.ReparsePoint) == 0)
+                        queue.Enqueue(entry);
+                }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
