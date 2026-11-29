@@ -264,3 +264,52 @@ public class WikiLinkTests
         Assert.Single(linked);
     }
 }
+
+public class ChapterNavTests
+{
+    private static string Render(string file, string? from) =>
+        new MarkdownEngine().RenderPage(file, new RenderOptions(ViewMode.Normal, "light", 0, "/t/a/", "N", p => "http://h/" + Path.GetFileName(p), from));
+
+    [Fact]
+    public void Chapter_nav_links_previous_up_and_next_sibling()
+    {
+        using var d = new TestDir();
+        var idx = d.Write("index.md", "# Handbuch\n[A](a.md) [B](b.md) [C](c.md)");
+        d.Write("a.md", "# Alpha"); var b = d.Write("b.md", "# Beta"); d.Write("c.md", "# Gamma");
+        var html = Render(b, idx);
+        Assert.Contains("class=\"chapter-nav\"", html);
+        Assert.Contains("href=\"http://h/a.md\"", html);
+        Assert.Contains("href=\"http://h/c.md\"", html);
+        Assert.Contains("href=\"http://h/index.md\"", html);
+        Assert.Contains("Alpha", html);
+        Assert.Contains("Gamma", html);
+    }
+
+    [Fact]
+    public void No_chapter_nav_without_or_with_unrelated_parent()
+    {
+        using var d = new TestDir();
+        var idx = d.Write("index.md", "# I\n[A](a.md)");
+        var a = d.Write("a.md", "# A"); var x = d.Write("x.md", "# X");
+        Assert.DoesNotContain("chapter-nav\">", Render(a, null));
+        Assert.DoesNotContain("chapter-nav\">", Render(x, idx));
+    }
+
+    [Fact]
+    public void Page_carries_print_header_variables_with_escaped_title()
+    {
+        using var d = new TestDir();
+        var html = Render(d.Write("a.md", "# Titel \"mit\" <b>\n"), null);
+        Assert.Contains("--doc-title:&quot;", html);
+        Assert.DoesNotContain("<b>\"", html);
+    }
+
+    [Fact]
+    public void History_entry_keeps_parent()
+    {
+        var h = new NavigationHistory();
+        h.Navigate(new HistoryEntry("/x/a.md", From: "/x/index.md"));
+        h.Navigate(new HistoryEntry("/x/b.md"));
+        Assert.Equal("/x/index.md", h.Back()!.From);
+    }
+}

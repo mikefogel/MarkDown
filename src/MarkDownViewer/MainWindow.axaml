@@ -7,7 +7,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
         <Button x:Name="BackButton" Grid.Column="0" Content="◀ Zurück" IsEnabled="False" Click="OnBack" ToolTip.Tip="Alt+←" />
         <Button x:Name="ForwardButton" Grid.Column="1" Content="Vor ▶" IsEnabled="False" Click="OnForward" ToolTip.Tip="Alt+→" />
         <Button x:Name="SidebarButton" Grid.Column="2" Content="☰" Click="OnToggleSidebar" ToolTip.Tip="Seitenleiste" />
@@ -20,8 +20,9 @@
         <Button Grid.Column="8" Content="A−" Click="OnZoomOut" ToolTip.Tip="Verkleinern (Strg+−)" />
         <Button Grid.Column="9" Content="A+" Click="OnZoomIn" ToolTip.Tip="Vergrößern (Strg++)" />
         <Button Grid.Column="10" Content="Hell/Dunkel" Click="OnToggleTheme" />
-        <Button x:Name="CloseButton" Grid.Column="11" Content="✕ Schließen" IsEnabled="False" Click="OnCloseDocument" ToolTip.Tip="Dokument schließen, zurück zur Startseite (Strg+W)" />
-        <Button Grid.Column="12" Content="Drucken" Classes="accent" Click="OnPrint" ToolTip.Tip="Strg+P" />
+        <Button Grid.Column="11" Content="⧉" Click="OnNewWindow" ToolTip.Tip="Neues Fenster (Strg+N)" />
+        <Button x:Name="CloseButton" Grid.Column="12" Content="✕ Schließen" IsEnabled="False" Click="OnCloseDocument" ToolTip.Tip="Dokument schließen, zurück zur Startseite (Strg+W)" />
+        <Button Grid.Column="13" Content="Drucken" Classes="accent" Click="OnPrint" ToolTip.Tip="Strg+P" />
       </Grid>
     </Border>
     <Grid x:Name="BodyGrid" ColumnDefinitions="300,Auto,*">

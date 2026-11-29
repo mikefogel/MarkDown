@@ -43,6 +43,8 @@ public partial class MainWindow
                         break;
                     case "printnow": _pendingPrint = true; await NavigateToAsync(new HistoryEntry(_history.Current!.Path, arg == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle)); break;
                     case "printdialog": _ = PrintAsync(); break;
+                    case "zoom": await SetZoomAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "newwindow": OpenNewWindow(); break;
                     case "close": CloseDocument(); break;
                     case "quit": Close(); break;
                 }

@@ -14,7 +14,8 @@ public partial class MainWindow : Window
 {
     private readonly MarkdownEngine _engine = new();
     private readonly NavigationHistory _history = new();
-    private readonly AppSettings _settings = AppSettings.Load();
+    private readonly AppSettings _settings = AppSettings.Shared;
+    private static bool s_resumeDone;
     private readonly string? _startupPath;
 
     private LocalServer? _server;
@@ -57,13 +58,13 @@ public partial class MainWindow : Window
             StartDebugHooks();
             if (_startupPath is not null && File.Exists(_startupPath))
                 await OpenFileAsync(_startupPath, remember: true);
-            else if (_settings.ResumeFile is { } resume && File.Exists(resume))
-                await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen
+            else if (!s_resumeDone && _settings.ResumeFile is { } resume && File.Exists(resume))
+                await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen (nur im ersten Fenster)
+            s_resumeDone = true;
         };
         Closed += async (_, _) =>
         {
-            _settings.ResumeFile = _history.Current is { Mode: ViewMode.Normal } c ? c.Path : null;
-            _settings.Save();
+            if (_history.Current is { Mode: ViewMode.Normal } c) { _settings.ResumeFile = c.Path; _settings.Save(); }
             _watcher?.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
@@ -85,6 +86,15 @@ public partial class MainWindow : Window
     {
         if (_server is null) return;
         await CaptureScrollAsync();
+        if (entry.Mode == ViewMode.Normal && entry.From is null && _history.Current is { Mode: ViewMode.Normal } cur)
+        {
+            // Kapitel-Zugehörigkeit: von welchem Dokument aus ist dieses ein Unterkapitel? (für „Vorheriges/Nächstes Kapitel“)
+            string? parent = null;
+            if (LinkResolver.PathComparer.Equals(cur.Path, entry.Path)) parent = cur.From;
+            else if (cur.From is not null && _engine.GetLinkedMarkdownFiles(cur.From).Contains(entry.Path, LinkResolver.PathComparer)) parent = cur.From;
+            else if (_engine.GetLinkedMarkdownFiles(cur.Path).Contains(entry.Path, LinkResolver.PathComparer)) parent = cur.Path;
+            entry = entry with { From = parent };
+        }
         _history.Navigate(entry);
         Load(_history.Current!);
     }
@@ -110,7 +120,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment);
+        var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment, entry.From);
+        _zoom = entry.Mode == ViewMode.Normal && _settings.Zoom.TryGetValue(entry.Path, out var zz) ? zz : 1.0;
         _allowedUrl = url;
         StartScreen.IsVisible = false;
         CloseButton.IsEnabled = true;
@@ -135,6 +146,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Dokument schließen und zur Startseite zurückkehren (die Wiederaufnahme beim nächsten Start entfällt dann).</summary>
+    private void OnNewWindow(object? sender, RoutedEventArgs e) => OpenNewWindow();
+
+    /// <summary>Weiteres, unabhängiges Fenster (eigener Verlauf, eigener lokaler Server).</summary>
+    private static void OpenNewWindow() => new MainWindow(null).Show();
+
     private void OnCloseDocument(object? sender, RoutedEventArgs e) => CloseDocument();
 
     private void CloseDocument()
@@ -458,6 +474,16 @@ public partial class MainWindow : Window
     private async Task SetZoomAsync(double z)
     {
         _zoom = Math.Clamp(Math.Round(z, 1), 0.5, 3.0);
+        if (_history.Current is { Mode: ViewMode.Normal } cur)
+        {
+            if (Math.Abs(_zoom - 1.0) < 0.05) _settings.Zoom.Remove(cur.Path);
+            else
+            {
+                if (_settings.Zoom.Count > 300) _settings.Zoom.Clear();
+                _settings.Zoom[cur.Path] = _zoom;
+            }
+            _settings.Save();
+        }
         await ApplyZoomAsync();
     }
 
@@ -512,6 +538,7 @@ public partial class MainWindow : Window
         var alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         if (alt && e.Key == Key.Left) { e.Handled = true; await GoAsync(true); }
         else if (alt && e.Key == Key.Right) { e.Handled = true; await GoAsync(false); }
+        else if (ctrl && e.Key == Key.N) { e.Handled = true; OpenNewWindow(); }
         else if (ctrl && e.Key == Key.W) { e.Handled = true; CloseDocument(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (ctrl && e.Key == Key.P) { e.Handled = true; await PrintAsync(); }

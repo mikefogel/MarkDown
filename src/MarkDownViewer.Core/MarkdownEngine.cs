@@ -18,7 +18,8 @@ public sealed record RenderOptions(
     double ScrollY,
     string AssetBase,
     string Nonce,
-    Func<string, string> FileUrl);
+    Func<string, string> FileUrl,
+    string? From = null);
 
 public sealed record OutlineItem(int Level, string Text, string Id);
 
@@ -90,9 +91,28 @@ public sealed partial class MarkdownEngine
         else
         {
             body = RenderBody(path, o, prefix: "", included: null);
+            if (o.Mode == ViewMode.Normal) body += ChapterNav(path, o);
             title = GetTitle(path);
         }
         return Template(body, title, o);
+    }
+
+    /// <summary>Fußleiste „Vorheriges / Übergeordnet / Nächstes Kapitel“ anhand der Link-Reihenfolge im Dokument, von dem aus geöffnet wurde.</summary>
+    private string ChapterNav(string path, RenderOptions o)
+    {
+        if (string.IsNullOrEmpty(o.From) || !File.Exists(o.From)) return "";
+        var sibs = GetLinkedMarkdownFiles(o.From);
+        var idx = -1;
+        for (var i = 0; i < sibs.Count; i++)
+            if (LinkResolver.PathComparer.Equals(sibs[i], path)) { idx = i; break; }
+        if (idx < 0) return "";
+        string Link(string cls, string label, string target) =>
+            $"<a class=\"{cls}\" href=\"{Enc(o.FileUrl(target))}\"><small>{label}</small><span>{Enc(GetTitle(target))}</span></a>";
+        var sb = new StringBuilder("<nav class=\"chapter-nav\">");
+        sb.Append(idx > 0 ? Link("prev", "← Vorheriges Kapitel", sibs[idx - 1]) : "<span></span>");
+        sb.Append(Link("up", "↑ Übergeordnet", Path.GetFullPath(o.From)));
+        sb.Append(idx < sibs.Count - 1 ? Link("next", "Nächstes Kapitel →", sibs[idx + 1]) : "<span></span>");
+        return sb.Append("</nav>").ToString();
     }
 
     private string RenderTree(IReadOnlyList<DocNode> docs, RenderOptions o)
@@ -218,7 +238,7 @@ public sealed partial class MarkdownEngine
         string Script(string f) => $"<script nonce=\"{o.Nonce}\" src=\"{o.AssetBase}{f}\"></script>";
         return $$"""
             <!doctype html>
-            <html lang="de" data-theme="{{o.Theme}}">
+            <html lang="de" data-theme="{{o.Theme}}" style="--doc-title:{{CssString(title)}};--print-date:{{CssString(DateTime.Now.ToString("d", CultureInfo.GetCultureInfo("de-DE")))}}">
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -248,6 +268,9 @@ public sealed partial class MarkdownEngine
 
     private static bool IsRootRelative(string? url) =>
         url is { Length: > 0 } && (url[0] == '/' || url[0] == '\\') && !url.StartsWith("//");
+
+    private static string CssString(string s) =>
+        "&quot;" + WebUtility.HtmlEncode(s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " "))+ "&quot;";
 
     private static string Enc(string s) => WebUtility.HtmlEncode(s);
 

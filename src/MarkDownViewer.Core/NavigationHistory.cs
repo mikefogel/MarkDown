@@ -2,7 +2,7 @@ namespace MarkDownViewer.Core;
 
 public enum ViewMode { Normal, PrintSingle, PrintTree }
 
-public sealed record HistoryEntry(string Path, ViewMode Mode = ViewMode.Normal, string? Fragment = null, double ScrollY = 0);
+public sealed record HistoryEntry(string Path, ViewMode Mode = ViewMode.Normal, string? Fragment = null, double ScrollY = 0, string? From = null);
 
 /// <summary>Browser-artiger Verlauf mit gemerkter Scroll-Position je Eintrag.</summary>
 public sealed class NavigationHistory

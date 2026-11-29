@@ -76,7 +76,20 @@ h1:hover a.anchor, h2:hover a.anchor, h3:hover a.anchor, h4:hover a.anchor, h5:h
 #progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--link); z-index: 50; }
 body[data-mode^="print"] .copy-btn, body[data-mode^="print"] a.anchor, body[data-mode^="print"] #progress { display: none; }
 
-@page { margin: 18mm 16mm; }
+@page {
+  margin: 18mm 16mm 20mm;
+  /* Kopf-/Fußzeile (Chromium/WebView2; WebKitGTK ignoriert Randboxen) */
+  @top-left { content: var(--doc-title); font: 9pt sans-serif; color: #666; }
+  @top-right { content: var(--print-date); font: 9pt sans-serif; color: #666; }
+  @bottom-center { content: "Seite " counter(page) " / " counter(pages); font: 9pt sans-serif; color: #666; }
+}
+/* Kapitel-Navigation am Seitenende */
+.chapter-nav { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 3em; padding-top: 1em; border-top: 1px solid var(--border); }
+.chapter-nav a { display: flex; flex-direction: column; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--link); }
+.chapter-nav a:hover { text-decoration: none; border-color: var(--link); }
+.chapter-nav small { color: var(--muted); font-size: .75em; }
+.chapter-nav a.next { text-align: right; } .chapter-nav a.up { text-align: center; }
+body[data-mode^="print"] .chapter-nav { display: none; }
 /* Druck: immer heller Grund mit dunklem Text (keine schwarzen Seiten); Links blau + unterstrichen, Ziel dahinter */
 @media print {
   html, body { background: #fff !important; color: #000 !important; }
@@ -89,6 +102,6 @@ body[data-mode^="print"] .copy-btn, body[data-mode^="print"] a.anchor, body[data
   a[href] { color: #0b57d0; text-decoration: underline; text-underline-offset: 2px; }
   a[data-target]:not([data-target=""])::after { content: " [" attr(data-target) "]"; display: inline-block; text-decoration: none; font-size: .8em; color: var(--muted); word-break: break-all; }
   a.broken-link { color: #cf222e; text-decoration: line-through; }
-  .copy-btn, a.anchor, #progress, #lightbox { display: none !important; }
+  .copy-btn, a.anchor, #progress, #lightbox, .chapter-nav { display: none !important; }
   details.frontmatter:not([open]) { display: none; }
 }

@@ -61,12 +61,15 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Danach öffnet sich der Druckdialog des Systems (dort auch „In Datei drucken“/PDF)
 - Die Druckansicht ist ein Verlaufseintrag; „Zurück“ führt zum Dokument
 - **Nie schwarze Seiten** (Toner-/Tintensparend): Die Druckansicht rendert stets im hellen Theme mit weißem Grund und dunklem Text, auch wenn die App im Dunkel-Theme läuft.
+- Kopfzeile (Dokumenttitel, Datum) und Fußzeile („Seite X / Y“) über CSS-Seitenrandboxen; unterstützt von Chromium/WebView2 (Windows), nicht von WebKitGTK (Linux)
 - Print-CSS: Seitenumbrüche vor Kapiteln, Diagramme/Bilder/Tabellen werden nicht zerschnitten
 
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)
 - Live-Reload bei externer Änderung der angezeigten Datei (auch atomares Speichern), Scroll-Position bleibt erhalten
-- Zoom (`Strg +/−/0`, Buttons)
+- Zoom (`Strg +/−/0`, Buttons), der Zoomfaktor wird je Dokument gemerkt
+- Mehrere Fenster (`Strg+N`, Knopf ⧉): je Fenster eigener Verlauf und eigener lokaler Server; die Einstellungen sind gemeinsam
+- Kapitel-Navigation am Seitenende: „← Vorheriges Kapitel · ↑ Übergeordnet · Nächstes Kapitel →“ anhand der Link-Reihenfolge im Dokument, von dem aus geöffnet wurde (nicht im Druck)
 
 ## Sicherheit
 - Server bindet nur an `127.0.0.1`; Zugriff nur mit zufälligem Token im Pfad; Host-Header wird geprüft

@@ -51,12 +51,13 @@ public sealed class LocalServer : IAsyncDisposable
 
     public string FileUrl(string path) => BaseUrl + FileUrls.ToUrlPath(path);
 
-    public string DocUrl(string path, ViewMode mode = ViewMode.Normal, string? theme = null, double scrollY = 0, string? fragment = null)
+    public string DocUrl(string path, ViewMode mode = ViewMode.Normal, string? theme = null, double scrollY = 0, string? fragment = null, string? from = null)
     {
         var q = new List<string>();
         if (mode != ViewMode.Normal) q.Add("mode=" + (mode == ViewMode.PrintTree ? "tree" : "single"));
         if (theme is not null) q.Add("theme=" + theme);
         if (scrollY >= 1) q.Add("y=" + Math.Round(scrollY).ToString(CultureInfo.InvariantCulture));
+        if (!string.IsNullOrEmpty(from)) q.Add("from=" + Uri.EscapeDataString(from));
         return FileUrl(path)
                + (q.Count > 0 ? "?" + string.Join('&', q) : "")
                + (string.IsNullOrEmpty(fragment) ? "" : "#" + Uri.EscapeDataString(fragment));
@@ -125,7 +126,7 @@ public sealed class LocalServer : IAsyncDisposable
             double.TryParse(q["y"], NumberStyles.Float, CultureInfo.InvariantCulture, out var y);
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
             string html;
-            try { html = _engine.RenderPage(file, new RenderOptions(mode, theme, y, AssetBase, nonce, FileUrl)); }
+            try { html = _engine.RenderPage(file, new RenderOptions(mode, theme, y, AssetBase, nonce, FileUrl, q["from"].ToString() is { Length: > 0 } fr ? fr : null)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { res.StatusCode = 500; await res.WriteAsync("Datei nicht lesbar: " + ex.Message); return; }
             res.ContentType = "text/html; charset=utf-8";

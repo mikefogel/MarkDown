@@ -62,6 +62,8 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 - Code mit Syntax-Highlighting und **Kopieren**-Button
 - **Hinweisboxen** (`> [!NOTE]`, `TIP`, `WARNING` …), YAML-Front-Matter als aufklappbare Metadaten
 - **Wiki-Links** im Obsidian-Stil (`[[Seite]]`, `[[Seite|Text]]`, `![[Bild.png]]`)
+- **Kapitel-Navigation** am Seitenende (Vorheriges · Übergeordnet · Nächstes), **mehrere Fenster** (`Strg+N`), Zoom wird je Dokument gemerkt
+- Druck mit Kopfzeile (Titel, Datum) und Seitenzahlen (unter Windows)
 - **Schließen** (`Strg+W`) zurück zur Startseite; sonst öffnet der nächste Start die zuletzt offene Datei wieder
 - Links auf Ordner öffnen deren `README.md`/`index.md`; Bilder lassen sich per Klick vergrößern
 - Gliederung der aktuellen Datei in der Seitenleiste

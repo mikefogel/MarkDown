@@ -11,7 +11,12 @@ public sealed class AppSettings
     public string? Theme { get; set; }
     /// <summary>Datei, die beim Beenden offen war (null, wenn zuletzt „Schließen“ gewählt wurde).</summary>
     public string? ResumeFile { get; set; }
+    /// <summary>Zoomfaktor je Dokument (nur Abweichungen von 1,0).</summary>
+    public Dictionary<string, double> Zoom { get; set; } = [];
     public List<string> Recent { get; set; } = [];
+
+    /// <summary>Eine gemeinsame Instanz für alle Fenster, damit sie sich nicht gegenseitig überschreiben.</summary>
+    public static AppSettings Shared { get; } = Load();
 
     public static AppSettings Load()
     {
