@@ -4,6 +4,8 @@ using MarkDownViewer.Core;
 
 namespace MarkDownViewer;
 
+public sealed record PrintChoice(ViewMode Mode, bool Pdf);
+
 public partial class PrintDialog : Window
 {
     public PrintDialog() : this(1) { }
@@ -18,6 +20,9 @@ public partial class PrintDialog : Window
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);
 
-    private void OnPrint(object? sender, RoutedEventArgs e) =>
-        Close(TreeOption.IsChecked == true ? ViewMode.PrintTree : ViewMode.PrintSingle);
+    private ViewMode Mode => TreeOption.IsChecked == true ? ViewMode.PrintTree : ViewMode.PrintSingle;
+
+    private void OnPrint(object? sender, RoutedEventArgs e) => Close(new PrintChoice(Mode, false));
+
+    private void OnPdf(object? sender, RoutedEventArgs e) => Close(new PrintChoice(Mode, true));
 }

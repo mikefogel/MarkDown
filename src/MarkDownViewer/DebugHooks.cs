@@ -39,13 +39,21 @@ public partial class MainWindow
                     case "status":
                         var c = _history.Current;
                         File.AppendAllText(file + ".out",
-                            $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title}\n");
+                            $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title} text={PathText.Text}\n");
                         break;
                     case "printnow": _pendingPrint = true; await NavigateToAsync(new HistoryEntry(_history.Current!.Path, arg == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle)); break;
                     case "printdialog": _ = PrintAsync(); break;
                     case "zoom": await SetZoomAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "newwindow": OpenNewWindow(); break;
                     case "exportpath": ExportTestPath = arg; break;
+                    case "pdfnow":
+                    {
+                        var parts = arg.Split(' ', 2);
+                        PdfTestPath = parts[1];
+                        _pendingPdf = true;
+                        await NavigateToAsync(new HistoryEntry(_history.Current!.Path, parts[0] == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle));
+                        break;
+                    }
                     case "close": CloseDocument(); break;
                     case "quit": Close(); break;
                 }

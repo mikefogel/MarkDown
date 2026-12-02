@@ -8,10 +8,11 @@
     <RadioButton x:Name="SingleOption" GroupName="scope" IsChecked="True"
                  Content="Nur das aktuelle Dokument (Links hervorgehoben)" />
     <RadioButton x:Name="TreeOption" GroupName="scope" />
-    <TextBlock Text="Danach öffnet sich der Druckdialog des Systems. Dort kannst du auch als PDF speichern."
+    <TextBlock Text="Mit „Drucken“ öffnet sich der Druckdialog des Systems. Mit „Als PDF speichern“ wird direkt eine PDF-Datei geschrieben."
                TextWrapping="Wrap" Opacity="0.7" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Content="Abbrechen" Click="OnCancel" />
+      <Button Content="Als PDF speichern" Click="OnPdf" ToolTip.Tip="Direkt als PDF-Datei speichern, ohne Druckdialog" />
       <Button Content="Drucken" Classes="accent" Click="OnPrint" IsDefault="True" />
     </StackPanel>
   </StackPanel>

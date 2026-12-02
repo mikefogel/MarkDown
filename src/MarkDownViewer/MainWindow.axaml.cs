@@ -25,6 +25,8 @@ public partial class MainWindow : Window
     private string? _allowedUrl;
     private double _zoom = 1.0;
     private bool _pendingPrint;
+    private bool _pendingPdf;
+    internal string? PdfTestPath;
     private string? _pendingFind;
     private bool _filling;
     private IReadOnlyList<DocNode> _treeDocs = [];
@@ -340,6 +342,39 @@ public partial class MainWindow : Window
         catch (Exception ex) { ShowStatus("Speichern fehlgeschlagen: " + ex.Message); }
     }
 
+    /// <summary>Druckansicht direkt als PDF speichern (ohne Systemdialog). Wo die Plattform es nicht kann, bleibt der Systemdruck.</summary>
+    private async Task SavePdfAsync()
+    {
+        var cur = _history.Current;
+        try
+        {
+            string? target = PdfTestPath;
+            if (target is null)
+            {
+                var file = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+                {
+                    Title = "Als PDF speichern",
+                    SuggestedFileName = (cur is null ? "dokument" : Path.GetFileNameWithoutExtension(cur.Path)) + ".pdf",
+                    DefaultExtension = "pdf",
+                    FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType("PDF") { Patterns = ["*.pdf"] }]
+                });
+                target = file?.Path.LocalPath;
+                if (target is null) return;
+            }
+            var printing = Web.PrintToPdfStreamAsync();
+            if (await Task.WhenAny(printing, Task.Delay(30000)) != printing)
+                throw new TimeoutException("Zeitüberschreitung – die WebView hat kein PDF geliefert");
+            await using var pdf = await printing;
+            await using var fs = File.Create(target);
+            await pdf.CopyToAsync(fs);
+            ShowStatus($"PDF gespeichert: {target}");
+        }
+        catch (Exception ex)
+        {
+            ShowStatus("PDF-Export hier nicht möglich (" + ex.Message + "). Bitte „Drucken“ wählen und im Systemdialog als PDF speichern.");
+        }
+    }
+
     /// <summary>WebView2 liefert Skriptergebnisse JSON-kodiert (in Anführungszeichen), andere Engines unverändert.</summary>
     private static string? UnwrapScriptResult(string? raw)
     {
@@ -382,9 +417,10 @@ public partial class MainWindow : Window
     private async Task OnNavigationCompletedAsync()
     {
         await ApplyZoomAsync();
-        if (_pendingPrint)
+        if (_pendingPrint || _pendingPdf)
         {
-            _pendingPrint = false;
+            var toPdf = _pendingPdf;
+            _pendingPrint = _pendingPdf = false;
             for (var i = 0; i < 120; i++)
             {
                 try
@@ -395,7 +431,7 @@ public partial class MainWindow : Window
                 catch { }
                 await Task.Delay(250);
             }
-            Web.ShowPrintUI();
+            if (toPdf) await SavePdfAsync(); else Web.ShowPrintUI();
         }
         if (_pendingFind is not null)
         {
@@ -672,10 +708,11 @@ public partial class MainWindow : Window
     {
         var cur = _history.Current;
         if (cur is null || _server is null) return;
-        var choice = await new PrintDialog(Math.Max(1, _treeDocs.Count)).ShowDialog<ViewMode?>(this);
+        var choice = await new PrintDialog(Math.Max(1, _treeDocs.Count)).ShowDialog<PrintChoice?>(this);
         if (choice is null) return;
-        _pendingPrint = true;
-        await NavigateToAsync(new HistoryEntry(cur.Path, choice.Value));
+        _pendingPrint = !choice.Pdf;
+        _pendingPdf = choice.Pdf;
+        await NavigateToAsync(new HistoryEntry(cur.Path, choice.Mode));
     }
 
     // ---------- Theme, Zoom, Live-Reload ----------
