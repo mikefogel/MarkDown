@@ -8,7 +8,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ## Technik
 - .NET 10 SDK (Avalonia 12 benötigt einen neueren Compiler), C#, Avalonia UI 12
 - Rendering: Markdig → HTML → Avalonia `NativeWebView` (WebKitGTK unter Linux, WebView2 unter Windows)
-- Mermaid (11.17.2, MIT), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
+- Mermaid (12.4.1, MIT), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
 - Lokaler HTTP-Server (Kestrel, nur `127.0.0.1`, zufälliger Port) liefert Seiten, Assets und Dateien aus. Dadurch lösen sich relative Bilder/Links wie im Browser auf.
 - Aufteilung: `MarkDownViewer.Core` (Engine, Server, Baum, Verlauf, Suche – ohne UI, getestet) und `MarkDownViewer` (Avalonia-Oberfläche)
 - Plattformen: Windows x64, Linux x64 (Linux benötigt WebKitGTK 4.1 + GTK 3)
