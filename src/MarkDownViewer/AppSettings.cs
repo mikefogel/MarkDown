@@ -13,6 +13,8 @@ public sealed class AppSettings
     public string? ResumeFile { get; set; }
     /// <summary>Zoomfaktor je Dokument (nur Abweichungen von 1,0).</summary>
     public Dictionary<string, double> Zoom { get; set; } = [];
+    /// <summary>Breite Lesespalte (volle Fensterbreite) statt der schmalen.</summary>
+    public bool Wide { get; set; }
     public List<string> Recent { get; set; } = [];
 
     /// <summary>Eine gemeinsame Instanz für alle Fenster, damit sie sich nicht gegenseitig überschreiben.</summary>

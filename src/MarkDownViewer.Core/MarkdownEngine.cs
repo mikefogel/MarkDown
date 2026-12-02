@@ -19,7 +19,8 @@ public sealed record RenderOptions(
     string AssetBase,
     string Nonce,
     Func<string, string> FileUrl,
-    string? From = null);
+    string? From = null,
+    bool Wide = false);
 
 public sealed record LinkRef(int Line, string Text, string Url, bool IsImage);
 
@@ -259,7 +260,7 @@ public sealed partial class MarkdownEngine
             <link rel="stylesheet" href="{{o.AssetBase}}katex.min.css">
             <link rel="stylesheet" href="{{o.AssetBase}}hljs-{{o.Theme}}.css">
             </head>
-            <body data-mode="{{mode}}" data-y="{{o.ScrollY.ToString("0", CultureInfo.InvariantCulture)}}">
+            <body data-mode="{{mode}}"{{(o.Wide ? " data-wide=\"1\"" : "")}} data-y="{{o.ScrollY.ToString("0", CultureInfo.InvariantCulture)}}">
             <main class="markdown-body">
             {{body}}
             </main>

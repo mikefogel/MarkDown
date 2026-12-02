@@ -11,6 +11,7 @@ html[data-theme="dark"] {
 html { background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--fg);
   font: 16px/1.6 -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+body[data-wide="1"] .markdown-body { max-width: none; padding-left: 5vw; padding-right: 5vw; }
 .markdown-body { max-width: 920px; margin: 0 auto; padding: 32px 40px 80px; overflow-wrap: break-word; }
 h1, h2, h3, h4, h5, h6 { margin: 1.6em 0 .6em; line-height: 1.25; font-weight: 600; }
 h1 { font-size: 2em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }

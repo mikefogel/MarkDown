@@ -350,3 +350,19 @@ public class LinkCheckTests
         Assert.Equal(["a.md"], BackLinks.Find(Path.Combine(d.Root, "index.md"), new MarkdownEngine()).Links.Select(l => Path.GetFileName(l.Path)).Where(n => n == "a.md").ToArray());
     }
 }
+
+public class WideViewTests
+{
+    [Fact]
+    public async Task Wide_flag_reaches_the_rendered_page_via_the_server_url()
+    {
+        using var d = new TestDir();
+        var f = d.Write("a.md", "# T\ntext");
+        await using var server = await LocalServer.StartAsync();
+        using var http = new HttpClient();
+        var narrow = await http.GetStringAsync(server.DocUrl(f));
+        var wide = await http.GetStringAsync(server.DocUrl(f, wide: true));
+        Assert.DoesNotContain("data-wide", narrow);
+        Assert.Contains("data-wide=\"1\"", wide);
+    }
+}

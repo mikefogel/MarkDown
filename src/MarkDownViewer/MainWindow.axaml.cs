@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         s_active = this;
         Activated += (_, _) => s_active = this;
         InitWindowsIntegration();
+        WideButton.IsChecked = _settings.Wide;
 
         _theme = _settings.Theme ?? (ActualThemeVariant == ThemeVariant.Dark ? "dark" : "light");
         ApplyAppTheme();
@@ -180,7 +181,7 @@ public partial class MainWindow : Window
         }
 
         ResetFind();
-        var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment, entry.From);
+        var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment, entry.From, _settings.Wide);
         _zoom = entry.Mode == ViewMode.Normal && _settings.Zoom.TryGetValue(entry.Path, out var zz) ? zz : 1.0;
         _allowedUrl = url;
         StartScreen.IsVisible = false;
@@ -727,6 +728,17 @@ public partial class MainWindow : Window
         _settings.Save();
         ApplyAppTheme();
         if (_history.Current is not null)
+        {
+            await CaptureScrollAsync();
+            Load(_history.Current);
+        }
+    }
+
+    private async void OnToggleWide(object? sender, RoutedEventArgs e)
+    {
+        _settings.Wide = WideButton.IsChecked == true;
+        _settings.Save();
+        if (_history.Current is { Mode: ViewMode.Normal })
         {
             await CaptureScrollAsync();
             Load(_history.Current);
