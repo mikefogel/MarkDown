@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MarkDownViewer.QuickOpenWindow"
+        Title="Schnellwahl" Width="680" Height="480" MinWidth="420" MinHeight="260"
+        WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="12">
+    <TextBox x:Name="Query" DockPanel.Dock="Top" Watermark="Dokument oder Überschrift im Baum suchen …"
+             TextChanged="OnQueryChanged" KeyDown="OnQueryKeyDown" />
+    <TextBlock x:Name="Info" DockPanel.Dock="Bottom" Margin="2,6,2,0" Opacity="0.65" FontSize="12"
+               Text="↑↓ wählen · Enter öffnen · Esc schließen" />
+    <ListBox x:Name="Results" Margin="0,8,0,0" DoubleTapped="OnDoubleTapped" />
+  </DockPanel>
+</Window>

@@ -703,6 +703,25 @@ public partial class MainWindow : Window
 
     // ---------- Drucken ----------
 
+    // ---------- Schnellwahl (Strg+K) ----------
+
+    private async Task QuickOpenAsync()
+    {
+        if (_history.Current is null || _server is null) return;
+        var files = _treeDocs.Select(d => d.Path).ToList();
+        if (files.Count == 0) files.Add(_history.Current.Path);
+        var items = await Task.Run(() => QuickIndex.Build(files, _engine));
+        var chosen = await new QuickOpenWindow(items).ShowDialog<QuickItem?>(this);
+        if (chosen is null) return;
+        if (LinkResolver.PathComparer.Equals(_history.Current?.Path ?? "", chosen.Path) && _history.Current?.Mode == ViewMode.Normal)
+        {
+            if (chosen.Fragment is not null)
+                await Web.InvokeScript($"(function(){{var e=document.getElementById({JsonSerializer.Serialize(chosen.Fragment)});if(e)e.scrollIntoView();}})()");
+            return;
+        }
+        await OpenFileAsync(chosen.Path, chosen.Fragment);
+    }
+
     private async void OnPrint(object? sender, RoutedEventArgs e) => await PrintAsync();
 
     private async Task PrintAsync()
@@ -819,6 +838,7 @@ public partial class MainWindow : Window
         else if (ctrl && e.Key == Key.W) { e.Handled = true; CloseDocument(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (e.Key == Key.Escape && SearchBox.IsFocused) { e.Handled = true; SearchBox.Text = ""; }
+        else if (ctrl && e.Key == Key.K) { e.Handled = true; await QuickOpenAsync(); }
         else if (ctrl && e.Key == Key.P) { e.Handled = true; await PrintAsync(); }
         else if (ctrl && (e.Key is Key.OemPlus or Key.Add)) { e.Handled = true; await SetZoomAsync(_zoom + 0.1); }
         else if (ctrl && (e.Key is Key.OemMinus or Key.Subtract)) { e.Handled = true; await SetZoomAsync(_zoom - 0.1); }

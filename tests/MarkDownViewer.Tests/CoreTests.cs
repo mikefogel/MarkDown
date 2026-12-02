@@ -366,3 +366,24 @@ public class WideViewTests
         Assert.Contains("data-wide=\"1\"", wide);
     }
 }
+
+public class QuickIndexTests
+{
+    [Fact]
+    public void Builds_documents_and_headings_and_ranks_matches()
+    {
+        using var d = new TestDir();
+        var idx = d.Write("index.md", "# Handbuch\n## Installation\n## Betrieb\n");
+        var a = d.Write("kapitel/netzwerk.md", "# Netzwerk\n## Installation der Treiber\n");
+        var items = QuickIndex.Build([idx, a], new MarkdownEngine());
+        Assert.Equal(2, items.Count(i => i.Kind == QuickKind.Document));
+        Assert.Contains(items, i => i.Kind == QuickKind.Heading && i.Title == "Betrieb" && i.Fragment == "betrieb");
+
+        var r = QuickIndex.Filter(items, "install");
+        Assert.Equal("Installation", r[0].Title);              // Wortanfang/Anfang vor Treffer mitten im Text
+        Assert.Contains(r, i => i.Title == "Installation der Treiber");
+        Assert.Empty(QuickIndex.Filter(items, "install xyz"));  // alle Suchwörter müssen passen
+        Assert.Equal("Netzwerk", QuickIndex.Filter(items, "netz")[0].Title);
+        Assert.All(QuickIndex.Filter(items, ""), i => Assert.Equal(QuickKind.Document, i.Kind));
+    }
+}
