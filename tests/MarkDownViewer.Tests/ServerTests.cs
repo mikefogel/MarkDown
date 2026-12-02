@@ -13,6 +13,16 @@ public class ServerTests : IAsyncLifetime
     public async Task DisposeAsync() { _http.Dispose(); await _server.DisposeAsync(); _dir.Dispose(); }
 
     [Fact]
+    public void Action_urls_are_recognised_only_for_this_server_and_token()
+    {
+        Assert.True(_server.TryParseAction(new Uri(_server.BaseUrl + "act/export"), out var a));
+        Assert.Equal("export", a);
+        Assert.False(_server.TryParseAction(new Uri(_server.BaseUrl + "a/app.js"), out _));
+        Assert.False(_server.TryParseAction(new Uri($"http://127.0.0.1:{new Uri(_server.BaseUrl).Port}/falsch/act/export"), out _));
+        Assert.False(_server.TryParseAction(new Uri("http://example.org/x/act/export"), out _));
+    }
+
+    [Fact]
     public async Task Serves_markdown_with_strict_csp_and_assets_and_files()
     {
         var md = _dir.Write("doc.md", "# Hallo\n<script>alert(1)</script>\n![](bild.svg)");

@@ -309,3 +309,68 @@ function exportDiagram(svgEl, fmt) {
   img.onerror = () => sendExport({ error: 'PNG-Export fehlgeschlagen: Bild konnte nicht erzeugt werden. Bitte SVG speichern.' });
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.text);
 }
+
+// ---------- Suche im Dokument: alle Treffer hervorheben, Zähler, Weiterspringen ----------
+(function () {
+  let hits = [], cur = -1;
+  const SKIP = 'script,style,svg,.mermaid,.mermaid-error,.copy-btn,a.anchor,#diagram-viewer,#lightbox,#progress,.chapter-nav';
+
+  function clear() {
+    const parents = new Set();
+    document.querySelectorAll('mark.find-hit').forEach(m => {
+      const p = m.parentNode;
+      if (!p) return;
+      p.replaceChild(document.createTextNode(m.textContent), m);
+      parents.add(p);
+    });
+    parents.forEach(p => p.normalize());
+    hits = []; cur = -1;
+  }
+
+  function build(q) {
+    const root = document.querySelector('.markdown-body');
+    if (!root || !q) return;
+    const needle = q.toLowerCase();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => n.nodeValue && n.nodeValue.trim() && !n.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const text = node.nodeValue, low = text.toLowerCase();
+      if (low.length !== text.length || low.indexOf(needle) < 0) continue;
+      const frag = document.createDocumentFragment();
+      let pos = 0, i;
+      while ((i = low.indexOf(needle, pos)) >= 0) {
+        if (i > pos) frag.appendChild(document.createTextNode(text.slice(pos, i)));
+        const m = document.createElement('mark');
+        m.className = 'find-hit';
+        m.textContent = text.slice(i, i + needle.length);
+        frag.appendChild(m); hits.push(m);
+        pos = i + needle.length;
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+
+  function show(i) {
+    if (!hits.length) return;
+    if (cur >= 0 && hits[cur]) hits[cur].classList.remove('current');
+    cur = (i + hits.length) % hits.length;
+    hits[cur].classList.add('current');
+    hits[cur].scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
+
+  // step 0: neue Suche (erster Treffer ab dem sichtbaren Bereich), +1 / -1: nächster / vorheriger Treffer
+  window.__find = function (q, step) {
+    if (step === 0 || !hits.length) {
+      clear(); build(q);
+      if (!hits.length) return q ? '0/0' : '';
+      let first = hits.findIndex(m => m.getBoundingClientRect().top >= 0);
+      show(first < 0 ? 0 : first);
+    } else show(cur + step);
+    return hits.length ? (cur + 1) + '/' + hits.length : '0/0';
+  };
+  window.__findClear = function () { clear(); return ''; };
+})();

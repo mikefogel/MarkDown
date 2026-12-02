@@ -177,6 +177,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        ResetFind();
         var url = _server.DocUrl(entry.Path, entry.Mode, _theme, entry.ScrollY, entry.Fragment, entry.From);
         _zoom = entry.Mode == ViewMode.Normal && _settings.Zoom.TryGetValue(entry.Path, out var zz) ? zz : 1.0;
         _allowedUrl = url;
@@ -609,10 +610,42 @@ public partial class MainWindow : Window
             : $"{hits.Count} Treffer in {files.Count} Dokument(en).";
     }
 
+    private string? _findQuery;
+    private CancellationTokenSource? _findDebounce;
+
+    /// <summary>Alle Treffer hervorheben; neue Suche springt zum ersten Treffer ab dem sichtbaren Bereich, dieselbe Suche zum nächsten/vorherigen.</summary>
     private async Task FindAsync(string q, bool backwards)
     {
         if (!Web.IsVisible) return;
-        await Web.InvokeScript($"window.find({JsonSerializer.Serialize(q)}, false, {(backwards ? "true" : "false")}, true)");
+        var step = q == _findQuery ? (backwards ? -1 : 1) : 0;
+        try
+        {
+            var res = UnwrapScriptResult(await Web.InvokeScript($"window.__find({JsonSerializer.Serialize(q)}, {step})"));
+            _findQuery = q;
+            FindCount.Text = res?.Replace("/", " / ") ?? "";
+        }
+        catch { FindCount.Text = ""; }
+    }
+
+    private void ResetFind() { _findQuery = null; FindCount.Text = ""; }
+
+    /// <summary>Während des Tippens suchen und hervorheben (leicht verzögert); bei leerem Feld Markierungen entfernen.</summary>
+    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        _findDebounce?.Cancel();
+        if (!Web.IsVisible || _history.Current?.Mode != ViewMode.Normal) return;
+        var cts = _findDebounce = new CancellationTokenSource();
+        var q = SearchBox.Text?.Trim() ?? "";
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(250, cts.Token); } catch (OperationCanceledException) { return; }
+            Dispatcher.UIThread.Post(async () =>
+            {
+                if (cts.IsCancellationRequested || TreeSearchBox.IsChecked == true) return;
+                if (q.Length == 0) { try { await Web.InvokeScript("window.__findClear()"); } catch { } ResetFind(); }
+                else { _findQuery = null; await FindAsync(q, false); }
+            });
+        });
     }
 
     private async void OnSearchResultSelected(object? sender, SelectionChangedEventArgs e)
@@ -736,6 +769,7 @@ public partial class MainWindow : Window
         else if (ctrl && e.Key == Key.N) { e.Handled = true; OpenNewWindow(); }
         else if (ctrl && e.Key == Key.W) { e.Handled = true; CloseDocument(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
+        else if (e.Key == Key.Escape && SearchBox.IsFocused) { e.Handled = true; SearchBox.Text = ""; }
         else if (ctrl && e.Key == Key.P) { e.Handled = true; await PrintAsync(); }
         else if (ctrl && (e.Key is Key.OemPlus or Key.Add)) { e.Handled = true; await SetZoomAsync(_zoom + 0.1); }
         else if (ctrl && (e.Key is Key.OemMinus or Key.Subtract)) { e.Handled = true; await SetZoomAsync(_zoom - 0.1); }

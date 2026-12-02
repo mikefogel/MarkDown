@@ -21,6 +21,8 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - **Primär per Drag & Drop** auf das Fenster, kein „Datei öffnen“-Menü
 - Wird eine Datei auf die Dokumentansicht gezogen, fängt der Viewer die `file://`-Navigation ab und öffnet sie im Viewer
 - „✕ Schließen“ (`Strg+W`) führt zurück zur Startseite. Ohne Schließen öffnet der nächste Start automatisch die zuletzt offene Datei wieder
+- **Windows:** Auf der Startseite verknüpft ein Knopf den Viewer pro Benutzer (HKCU, ohne Administratorrechte) mit `.md`/`.markdown`; er erscheint dann unter „Öffnen mit“ und in den Standard-Apps (Windows erlaubt es Programmen nicht, sich selbst zum Standard zu machen), „Eintrag entfernen“ macht es rückgängig
+- **Einzelinstanz:** Ein zweiter Start (z. B. Doppelklick im Explorer) öffnet die Datei im schon laufenden Fenster und beendet sich (`MDV_MULTI=1` hebt das auf)
 - Zusätzlich Kommandozeilenargument und „Öffnen mit“ des Systems
 - Startseite mit Liste der zuletzt geöffneten Dateien: nur Dateien, die der Anwender selbst öffnet (Drag & Drop, Startargument, Auswahl in der Liste) – nicht per Link, Baum oder Suche erreichte Dateien
 
@@ -63,6 +65,11 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - **Nie schwarze Seiten** (Toner-/Tintensparend): Die Druckansicht rendert stets im hellen Theme mit weißem Grund und dunklem Text, auch wenn die App im Dunkel-Theme läuft.
 - Kopfzeile (Dokumenttitel, Datum) und Fußzeile („Seite X / Y“) über CSS-Seitenrandboxen; unterstützt von Chromium/WebView2 (Windows), nicht von WebKitGTK (Linux)
 - Print-CSS: Seitenumbrüche vor Kapiteln, Diagramme/Bilder/Tabellen werden nicht zerschnitten
+
+### 6a. Seitenleiste „Links“, Suche, Export
+- Tab **Links**: *Defekte Links im Baum* (fehlende Dateien, Bilder und Überschriften-Anker in allen Dokumenten des Baums, mit Datei und Zeile; Klick öffnet die Stelle) und *Verlinkt von* (Rückverweise: Dokumente im Projektordner – nächster Ordner mit `.git`/`.obsidian`, sonst der übergeordnete –, die auf das aktuelle Dokument zeigen). Externe Adressen werden nicht geprüft. Der Tab-Titel zeigt `Links ✓` oder `Links ⚠ n`
+- Suche im Dokument hebt **alle** Treffer hervor (aktueller Treffer orange), zeigt einen Zähler „3 / 12“ und sucht schon beim Tippen; `Enter`/`F3` weiter, `Shift` zurück, `Esc` leert. Treffer über mehrere Formatierungen hinweg (z. B. halb fett) werden nicht gefunden
+- Diagramm-Vollbild: **SVG speichern** (mit Hintergrund) und **PNG speichern** (2-fach) über den Speichern-Dialog. Mermaid-SVGs enthalten HTML-Beschriftungen (`foreignObject`); Browser zeigen sie, manche Vektor-Editoren nicht – dafür PNG nehmen
 
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)

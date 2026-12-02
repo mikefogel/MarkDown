@@ -62,6 +62,9 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 - Code mit Syntax-Highlighting und **Kopieren**-Button
 - **Hinweisboxen** (`> [!NOTE]`, `TIP`, `WARNING` …), YAML-Front-Matter als aufklappbare Metadaten
 - **Wiki-Links** im Obsidian-Stil (`[[Seite]]`, `[[Seite|Text]]`, `![[Bild.png]]`)
+- Tab **Links**: defekte Links, Bilder und Anker im ganzen Baum finden und sehen, **wo die aktuelle Seite verlinkt wird**
+- Suche hebt **alle Treffer** hervor und zählt („3 / 12“); Diagramme lassen sich als **SVG/PNG speichern**
+- **Windows:** Verknüpfung mit `.md` per Knopf; ein Doppelklick öffnet die Datei im schon laufenden Fenster
 - **Kapitel-Navigation** am Seitenende (Vorheriges · Übergeordnet · Nächstes), **mehrere Fenster** (`Strg+N`), Zoom wird je Dokument gemerkt
 - Druck mit Kopfzeile (Titel, Datum) und Seitenzahlen (unter Windows)
 - **Schließen** (`Strg+W`) zurück zur Startseite; sonst öffnet der nächste Start die zuletzt offene Datei wieder
