@@ -12,7 +12,7 @@
         throwOnError: false
       });
     if (window.mermaid && document.querySelector('.mermaid')) {
-      mermaid.initialize({ startOnLoad: false, theme: theme === 'dark' ? 'dark' : 'default', securityLevel: 'strict' });
+      mermaid.initialize({ startOnLoad: false, theme: theme === 'dark' ? 'dark' : 'default', securityLevel: 'strict', layout: 'dagre', flowchart: { curve: 'basis' } });
       await renderMermaid();
     }
   } catch (e) { console.error(e); }
