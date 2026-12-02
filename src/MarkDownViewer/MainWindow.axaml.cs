@@ -17,6 +17,8 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings = AppSettings.Shared;
     private static bool s_resumeDone;
     private readonly string? _startupPath;
+    private static readonly List<MainWindow> s_windows = [];
+    private static MainWindow? s_active;
 
     private LocalServer? _server;
     private string _theme;
@@ -38,6 +40,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _startupPath = startupPath;
+        s_windows.Add(this);
+        s_active = this;
+        Activated += (_, _) => s_active = this;
+        InitWindowsIntegration();
 
         _theme = _settings.Theme ?? (ActualThemeVariant == ThemeVariant.Dark ? "dark" : "light");
         ApplyAppTheme();
@@ -64,10 +70,61 @@ public partial class MainWindow : Window
         };
         Closed += async (_, _) =>
         {
+            s_windows.Remove(this);
+            if (s_active == this) s_active = s_windows.LastOrDefault();
             if (_history.Current is { Mode: ViewMode.Normal } c) { _settings.ResumeFile = c.Path; _settings.Save(); }
             _watcher?.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
+    }
+
+    // ---------- Zweiter Start / Windows-Integration ----------
+
+    /// <summary>Wird aufgerufen, wenn ein weiterer Start eine Datei übergibt (Doppelklick im Explorer): im zuletzt aktiven Fenster öffnen.</summary>
+    public static void HandleExternalRequest(string? path) => Dispatcher.UIThread.Post(async () =>
+    {
+        var w = s_active ?? s_windows.LastOrDefault();
+        if (w is null) return;
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+        if (path is not null && File.Exists(path)) await w.OpenFileAsync(path, remember: true);
+    });
+
+    private void InitWindowsIntegration()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        WindowsBox.IsVisible = true;
+        RefreshWindowsStatus();
+    }
+
+    private void RefreshWindowsStatus()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var reg = WindowsIntegration.IsRegistered();
+        WindowsStatus.Text = reg
+            ? "Eingetragen. Wähle in den Windows-Einstellungen unter „Standard-Apps“ für .md den MarkDown Viewer."
+            : "Noch nicht eingetragen.";
+        RegisterButton.Content = reg ? "Erneut eintragen / Öffnen-mit-Einstellungen" : "Mit .md-Dateien verknüpfen";
+        UnregisterButton.IsVisible = reg;
+    }
+
+    private void OnRegisterAssociation(object? sender, RoutedEventArgs e)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            WindowsIntegration.Register();
+            RefreshWindowsStatus();
+            WindowsIntegration.OpenDefaultAppsSettings();
+        }
+        catch (Exception ex) { WindowsStatus.Text = "Eintragen fehlgeschlagen: " + ex.Message; }
+    }
+
+    private void OnUnregisterAssociation(object? sender, RoutedEventArgs e)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try { WindowsIntegration.Unregister(); RefreshWindowsStatus(); }
+        catch (Exception ex) { WindowsStatus.Text = "Entfernen fehlgeschlagen: " + ex.Message; }
     }
 
     // ---------- Öffnen & Navigation ----------
