@@ -85,6 +85,15 @@ function enhance() {
     });
   });
 
+  // Mermaid-Diagramme per Klick im Vollbild öffnen (Zoom, Verschieben)
+  document.querySelectorAll('.mermaid').forEach(el => {
+    const svg = el.querySelector('svg');
+    if (!svg) return;
+    el.classList.add('zoomable');
+    el.title = 'Klicken zum Vergrößern';
+    el.addEventListener('click', () => openDiagram(svg));
+  });
+
   // Lesefortschritt
   const bar = document.createElement('div');
   bar.id = 'progress';
@@ -145,4 +154,103 @@ function showMermaidError(el, code, message) {
   d.append(sm, pre);
   box.append(h, m, d);
   el.appendChild(box);
+}
+
+// Vollbild-Ansicht für ein Diagramm: Zoom per Knöpfen/Strg+Mausrad, Verschieben per Ziehen, Esc schließt.
+function openDiagram(src) {
+  const vb = (src.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  let nw = vb.length === 4 && vb[2] > 0 ? vb[2] : src.getBoundingClientRect().width;
+  let nh = vb.length === 4 && vb[3] > 0 ? vb[3] : src.getBoundingClientRect().height;
+
+  const box = document.createElement('div');
+  box.id = 'diagram-viewer';
+  const bar = document.createElement('div');
+  bar.className = 'dv-bar';
+  const view = document.createElement('div');
+  view.className = 'dv-view';
+  const svg = src.cloneNode(true);
+  svg.removeAttribute('width'); svg.removeAttribute('height');
+  svg.style.maxWidth = 'none';
+  view.appendChild(svg);
+
+  const label = document.createElement('span');
+  label.className = 'dv-zoom';
+  const mk = (text, title, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text; b.title = title;
+    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
+    return b;
+  };
+
+  let z = 1;
+  const apply = (nz, cx, cy) => {
+    nz = Math.min(8, Math.max(0.1, nz));
+    const ratio = nz / z;
+    const px = view.scrollLeft + cx, py = view.scrollTop + cy;
+    z = nz;
+    svg.style.width = (nw * z) + 'px';
+    svg.style.height = (nh * z) + 'px';
+    view.scrollLeft = px * ratio - cx;
+    view.scrollTop = py * ratio - cy;
+    label.textContent = Math.round(z * 100) + ' %';
+  };
+  const fit = () => {
+    const r = view.getBoundingClientRect();
+    const f = Math.min((r.width - 32) / nw, (r.height - 32) / nh);
+    z = 1; apply(Math.min(f, 1.5) > 0 ? Math.min(f, 1.5) : 1, 0, 0);
+    view.scrollLeft = 0; view.scrollTop = 0;
+  };
+  const fitWidth = () => {
+    const r = view.getBoundingClientRect();
+    z = 1; apply(Math.min((r.width - 32) / nw, 3), 0, 0);
+    view.scrollLeft = 0; view.scrollTop = 0;
+  };
+  const center = () => { const r = view.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+
+  const close = () => { box.remove(); document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  const onKey = e => {
+    if (e.key === 'Escape') close();
+    else if (e.key === '+' || e.key === '=') apply(z * 1.25, ...center());
+    else if (e.key === '-') apply(z / 1.25, ...center());
+    else if (e.key === '0') fitWidth();
+  };
+
+  bar.append(
+    mk('−', 'Verkleinern (-)', () => apply(z / 1.25, ...center())),
+    label,
+    mk('+', 'Vergrößern (+)', () => apply(z * 1.25, ...center())),
+    mk('100 %', 'Originalgröße', () => apply(1, ...center())),
+    mk('Breite', 'An die Breite anpassen (0)', fitWidth),
+    mk('Einpassen', 'Ganz sichtbar', fit),
+    mk('✕ Schließen', 'Esc', close)
+  );
+  box.append(bar, view);
+  document.body.appendChild(box);
+  document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', onKey);
+
+  view.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    apply(z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+
+  let drag = null;
+  view.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop };
+    view.setPointerCapture(e.pointerId); view.classList.add('dragging');
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag) return;
+    view.scrollLeft = drag.l - (e.clientX - drag.x);
+    view.scrollTop = drag.t - (e.clientY - drag.y);
+  });
+  const end = () => { drag = null; view.classList.remove('dragging'); };
+  view.addEventListener('pointerup', end);
+  view.addEventListener('pointercancel', end);
+
+  // erst nach dem Einfügen in die Seite, damit die Größe bekannt ist
+  requestAnimationFrame(() => { const r = view.getBoundingClientRect(); nw = nw || r.width; nh = nh || r.height; apply(1, 0, 0); });
 }

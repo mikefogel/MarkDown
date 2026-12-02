@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <AssemblyName>MarkDownViewer</AssemblyName>
-    <Version>1.3.1</Version>
+    <Version>1.4.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.0" />
@@ -18,6 +18,11 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lizenzhinweise der Drittanbieter werden im Paket mitgeliefert -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\third-party\mermaid-LICENSE.txt" Link="third-party\mermaid-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MarkDownViewer.Core\MarkDownViewer.Core.csproj" />

@@ -57,7 +57,7 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 </p>
 
 - Tabellen, Aufgabenlisten, Fußnoten, Durchgestrichenes, Emoji
-- **Mermaid**-Diagramme (Flussdiagramm, Sequenz, …), **SVG**, Bilder (lokal und aus dem Netz)
+- **Mermaid**-Diagramme (Flussdiagramm, Sequenz, …) mit **Vollbild-Zoom** per Klick, **SVG**, Bilder (lokal und aus dem Netz)
 - **Formeln** mit KaTeX (`$E=mc^2$`)
 - Code mit Syntax-Highlighting und **Kopieren**-Button
 - **Hinweisboxen** (`> [!NOTE]`, `TIP`, `WARNING` …), YAML-Front-Matter als aufklappbare Metadaten

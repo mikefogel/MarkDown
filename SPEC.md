@@ -8,7 +8,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ## Technik
 - .NET 10 SDK (Avalonia 12 benötigt einen neueren Compiler), C#, Avalonia UI 12
 - Rendering: Markdig → HTML → Avalonia `NativeWebView` (WebKitGTK unter Linux, WebView2 unter Windows)
-- Mermaid, KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
+- Mermaid (11.17.2, MIT), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
 - Lokaler HTTP-Server (Kestrel, nur `127.0.0.1`, zufälliger Port) liefert Seiten, Assets und Dateien aus. Dadurch lösen sich relative Bilder/Links wie im Browser auf.
 - Aufteilung: `MarkDownViewer.Core` (Engine, Server, Baum, Verlauf, Suche – ohne UI, getestet) und `MarkDownViewer` (Avalonia-Oberfläche)
 - Plattformen: Windows x64, Linux x64 (Linux benötigt WebKitGTK 4.1 + GTK 3)
@@ -27,7 +27,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ### 2. Darstellung
 - CommonMark + GFM: Tabellen, Task-Listen, Fußnoten, Autolinks, Durchgestrichen, Emoji, Definitionslisten u. a.
 - Bilder (lokal relativ/absolut, `http(s)`), SVG, eingebettetes HTML
-- Mermaid-Diagramme aus ` ```mermaid `-Blöcken (Hell/Dunkel)
+- Mermaid-Diagramme aus ` ```mermaid `-Blöcken (Hell/Dunkel); jedes Diagramm wird einzeln gerendert, ein fehlerhaftes zeigt eine Fehlerbox mit Quelltext und blockiert die anderen nicht. Klick auf ein Diagramm öffnet es im Vollbild (Zoom per Knöpfen, `+`/`-`/`0`, Strg+Mausrad; Verschieben per Ziehen; `Esc` schließt)
 - Mathe (KaTeX), Code mit Syntax-Highlighting (Hell/Dunkel)
 - Relative Pfade beziehen sich auf die Datei, in der sie stehen
 - Überschriften-Anker im GitHub-Stil (`#mein-abschnitt`)
@@ -76,6 +76,10 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Seiten haben eine strikte Content-Security-Policy: Skripte nur per Nonce (nur eigene), `connect-src 'none'`, keine Frames/Objekte/Formulare. Skripte, Event-Handler oder `fetch` aus Markdown-HTML werden dadurch blockiert – eine fremde `.md` kann keine lokalen Dateien lesen oder versenden
 - SVG/HTML-Dateien werden mit `sandbox`-CSP ausgeliefert; ausschließlich lesender Zugriff
 - Fremde Server-URLs werden nie an den Browser weitergereicht
+
+## Drittanbieter
+- Die Lizenzhinweise stehen in `THIRD-PARTY-NOTICES.md` (und `third-party/`) und liegen jedem Release-Paket bei. Der eigene Code bleibt bewusst ohne Lizenz.
+- Eingebettete JavaScript-Bibliotheken liegen unverändert im Repo (`src/MarkDownViewer.Core/web/`), die Pipeline baut nur daraus und lädt nichts nach. Aktualisierungen: feste Version, Prüfsumme gegen die Registry, Test gegen die Beispiel-Diagramme.
 
 ## Nicht-Ziele
 - Lizenz, Editieren, macOS, Cloud-Sync, Plugins, Code-Signierung der Programme (Windows SmartScreen warnt beim ersten Start)
