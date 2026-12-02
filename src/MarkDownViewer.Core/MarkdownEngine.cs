@@ -21,6 +21,8 @@ public sealed record RenderOptions(
     Func<string, string> FileUrl,
     string? From = null);
 
+public sealed record LinkRef(int Line, string Text, string Url, bool IsImage);
+
 public sealed record OutlineItem(int Level, string Text, string Id);
 
 public sealed record DocumentInfo(string Title, IReadOnlyList<OutlineItem> Outline);
@@ -45,6 +47,16 @@ public sealed partial class MarkdownEngine
             outline.Add(new OutlineItem(h.Level, PlainText(h.Inline), h.GetAttributes().Id ?? ""));
         var title = outline.FirstOrDefault(o => o.Level == 1)?.Text;
         return new DocumentInfo(string.IsNullOrWhiteSpace(title) ? Path.GetFileNameWithoutExtension(path) : title, outline);
+    }
+
+    /// <summary>Alle Links und Bilder eines Dokuments mit Zeilennummer (1-basiert), Linktext und Ziel.</summary>
+    public IReadOnlyList<LinkRef> GetLinkRefs(string path)
+    {
+        var list = new List<LinkRef>();
+        foreach (var l in Parse(path).Descendants<LinkInline>())
+            if (!string.IsNullOrWhiteSpace(l.Url))
+                list.Add(new LinkRef(Math.Max(0, l.Line) + 1, PlainText(l), l.Url!, l.IsImage));
+        return list;
     }
 
     public string GetTitle(string path)

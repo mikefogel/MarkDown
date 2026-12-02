@@ -313,3 +313,40 @@ public class ChapterNavTests
         Assert.Equal("/x/index.md", h.Back()!.From);
     }
 }
+
+public class LinkCheckTests
+{
+    [Fact]
+    public void Finds_missing_files_images_and_anchors_but_not_valid_or_external_ones()
+    {
+        using var d = new TestDir();
+        var idx = d.Write("index.md",
+            "# Index\n\n## Gut\n\n[ok](a.md) [ok-anker](a.md#abschnitt-eins) [lokal](#gut) [web](https://example.org/x) [mail](mailto:a@b.c)\n" +
+            "[weg](fehlt.md)\n[anker-weg](a.md#gibtsnicht)\n[lokal-weg](#nope)\n![bild](bilder/fehlt.png)\n" +
+            "<a name=\"eigen\"></a>\n[eigen](#eigen)\n[fn](#fn:1)\n");
+        d.Write("a.md", "# A\n\n## Abschnitt eins\n");
+        var result = LinkChecker.Check([idx], new MarkdownEngine());
+        Assert.Collection(result.OrderBy(r => r.Line),
+            r => { Assert.Equal("fehlt.md", r.Url); Assert.Equal("Datei nicht gefunden", r.Reason); Assert.Equal(6, r.Line); },
+            r => { Assert.Equal("a.md#gibtsnicht", r.Url); Assert.Equal("Anker nicht gefunden", r.Reason); },
+            r => { Assert.Equal("#nope", r.Url); Assert.Equal("Anker nicht gefunden", r.Reason); },
+            r => { Assert.Equal("bilder/fehlt.png", r.Url); Assert.Equal("Bild nicht gefunden", r.Reason); });
+    }
+
+    [Fact]
+    public void Backlinks_list_documents_that_link_to_the_target()
+    {
+        using var d = new TestDir();
+        Directory.CreateDirectory(Path.Combine(d.Root, ".git"));
+        d.Write("index.md", "# Index\n[A](kapitel/a.md)");
+        d.Write("andere.md", "# Andere\n[auch A](kapitel/a.md#x)");
+        var a = d.Write("kapitel/a.md", "# A\n[zurück](../index.md)");
+        d.Write("kapitel/b.md", "# B\nkeine Links");
+        BackLinks.ClearCache();
+        var r = BackLinks.Find(a, new MarkdownEngine());
+        Assert.True(r.Complete);
+        Assert.Equal(["andere.md", "index.md"], r.Links.Select(l => Path.GetFileName(l.Path)).ToArray());
+        BackLinks.ClearCache();
+        Assert.Equal(["a.md"], BackLinks.Find(Path.Combine(d.Root, "index.md"), new MarkdownEngine()).Links.Select(l => Path.GetFileName(l.Path)).Where(n => n == "a.md").ToArray());
+    }
+}

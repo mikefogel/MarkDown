@@ -222,6 +222,12 @@ public partial class MainWindow : Window
         DocTree.ItemsSource = null;
         SearchResults.ItemsSource = null;
         TreeSearchStatus.Text = "";
+        _linksRefresh++;
+        BrokenList.ItemsSource = null;
+        BackList.ItemsSource = null;
+        BrokenHeader.Text = "Defekte Links im Baum";
+        BackHeader.Text = "Verlinkt von";
+        LinksTab.Header = "Links";
         Web.IsVisible = false;
         StartScreen.IsVisible = true;
         CloseButton.IsEnabled = false;
@@ -364,6 +370,70 @@ public partial class MainWindow : Window
         }
         finally { _filling = false; }
         Title = info.Title + " – MarkDown Viewer";
+        _ = RefreshLinksAsync(path, _treeDocs);
+    }
+
+    // ---------- Tab „Links“: defekte Links im Baum, Rückverweise ----------
+
+    private int _linksRefresh;
+
+    private async Task RefreshLinksAsync(string current, IReadOnlyList<DocNode> docs)
+    {
+        var token = ++_linksRefresh;
+        BrokenHeader.Text = "Defekte Links im Baum …";
+        BackHeader.Text = "Verlinkt von …";
+        var files = docs.Select(d => d.Path).ToList();
+        if (files.Count == 0) files.Add(current);
+        var baseDir = Path.GetDirectoryName(files[0])!;
+
+        IReadOnlyList<BrokenLink> broken;
+        try { broken = await Task.Run(() => LinkChecker.Check(files, _engine)); } catch { return; }
+        if (token != _linksRefresh) return;
+        BrokenList.ItemsSource = broken.Select(b =>
+        {
+            var rel = Path.GetRelativePath(baseDir, b.File).Replace('\\', '/');
+            var item = new ListBoxItem
+            {
+                Tag = b,
+                Content = new TextBlock { Text = $"{rel}:{b.Line}\n{Truncate(b.Url, 60)}  ({b.Reason})", TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 12 }
+            };
+            ToolTip.SetTip(item, $"{b.File}:{b.Line}\n{b.Url}\n{b.Reason}");
+            return item;
+        }).ToList();
+        BrokenHeader.Text = broken.Count == 0 ? $"Keine defekten Links ({files.Count} Dokument(e) geprüft)" : $"{broken.Count} defekte(r) Link(s) in {files.Count} Dokument(en)";
+        LinksTab.Header = broken.Count == 0 ? "Links ✓" : $"Links ⚠ {broken.Count}";
+
+        BackLinkResult back;
+        try { back = await Task.Run(() => BackLinks.Find(current, _engine)); } catch { return; }
+        if (token != _linksRefresh) return;
+        BackList.ItemsSource = back.Links.Select(l =>
+        {
+            var item = new ListBoxItem { Tag = l.Path, Content = new TextBlock { Text = l.Title + "\n" + Path.GetRelativePath(back.Root, l.Path).Replace('\\', '/'), FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
+            ToolTip.SetTip(item, l.Path);
+            return item;
+        }).ToList();
+        BackHeader.Text = back.Links.Count == 0
+            ? "Nirgends verlinkt" + (back.Complete ? "" : " (Suche unvollständig)")
+            : $"Verlinkt von {back.Links.Count} Dokument(en)" + (back.Complete ? "" : " (Suche unvollständig)");
+        ToolTip.SetTip(BackHeader, "Suchbereich: " + back.Root);
+    }
+
+    private async void OnBrokenSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (BrokenList.SelectedItem is not ListBoxItem { Tag: BrokenLink b }) return;
+        BrokenList.SelectedItem = null;
+        var q = string.IsNullOrWhiteSpace(b.Text) ? b.Url : b.Text;
+        if (LinkResolver.PathComparer.Equals(_history.Current?.Path ?? "", b.File) && _history.Current?.Mode == ViewMode.Normal)
+        { await FindAsync(q, false); return; }
+        _pendingFind = q;
+        await OpenFileAsync(b.File);
+    }
+
+    private async void OnBackSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (BackList.SelectedItem is not ListBoxItem { Tag: string path }) return;
+        BackList.SelectedItem = null;
+        await OpenFileAsync(path);
     }
 
     private static List<TreeViewItem> BuildOutline(IReadOnlyList<OutlineItem> items)

@@ -40,6 +40,14 @@
             <ListBox x:Name="SearchResults" SelectionChanged="OnSearchResultSelected" />
           </DockPanel>
         </TabItem>
+        <TabItem x:Name="LinksTab" Header="Links" FontSize="13">
+          <Grid RowDefinitions="Auto,*,Auto,*">
+            <TextBlock x:Name="BrokenHeader" Grid.Row="0" Margin="8,8,8,4" FontWeight="SemiBold" Text="Defekte Links im Baum" />
+            <ListBox x:Name="BrokenList" Grid.Row="1" SelectionChanged="OnBrokenSelected" />
+            <TextBlock x:Name="BackHeader" Grid.Row="2" Margin="8,10,8,4" FontWeight="SemiBold" Text="Verlinkt von" />
+            <ListBox x:Name="BackList" Grid.Row="3" SelectionChanged="OnBackSelected" />
+          </Grid>
+        </TabItem>
       </TabControl>
       <GridSplitter x:Name="Splitter" Grid.Column="1" Width="5" />
       <Grid Grid.Column="2">

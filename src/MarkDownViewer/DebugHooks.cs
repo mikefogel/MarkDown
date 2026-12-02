@@ -35,7 +35,7 @@ public partial class MainWindow
                         break;
                     case "search": SearchBox.Text = arg; TreeSearchBox.IsChecked = false; await SearchAsync(false); break;
                     case "treesearch": SearchBox.Text = arg; TreeSearchBox.IsChecked = true; await SearchAsync(false); break;
-                    case "tab": Sidebar.SelectedIndex = arg switch { "outline" => 0, "tree" => 1, _ => 2 }; break;
+                    case "tab": Sidebar.SelectedIndex = arg switch { "outline" => 0, "tree" => 1, "links" => 3, _ => 2 }; break;
                     case "status":
                         var c = _history.Current;
                         File.AppendAllText(file + ".out",
