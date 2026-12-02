@@ -48,4 +48,4 @@ Springe zu [Text](#text) oder zu den [Aufgaben](#aufgaben).
 
 ## Wiki-Links
 
-Auch Obsidian-Schreibweise funktioniert: [[diagramme]], [[diagramme|mit eigenem Text]] oder [[index#Beispiel]].
+Auch Obsidian-Schreibweise funktioniert: [[diagramme]], [[diagramme|mit eigenem Text]] oder [[index#Beispiel-Handbuch]].
