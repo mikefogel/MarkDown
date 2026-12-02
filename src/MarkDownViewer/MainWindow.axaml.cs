@@ -65,9 +65,9 @@ public partial class MainWindow : Window
         {
             _server = await LocalServer.StartAsync(_engine);
             StartDebugHooks();
-            if (_startupPath is not null && File.Exists(_startupPath))
+            if (_startupPath is not null && (File.Exists(_startupPath) || Directory.Exists(_startupPath)))
                 await OpenFileAsync(_startupPath, remember: true);
-            else if (!s_resumeDone && _settings.ResumeFile is { } resume && File.Exists(resume))
+            else if (!s_resumeDone && _settings.ResumeFile is { } resume && (File.Exists(resume) || Directory.Exists(resume)))
                 await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen (nur im ersten Fenster)
             s_resumeDone = true;
             _ = CheckForUpdateAsync();
@@ -76,7 +76,11 @@ public partial class MainWindow : Window
         {
             s_windows.Remove(this);
             if (s_active == this) s_active = s_windows.LastOrDefault();
-            if (_history.Current is { Mode: ViewMode.Normal } c) { _settings.ResumeFile = c.Path; _settings.Save(); }
+            if (_history.Current is { Mode: ViewMode.Normal } c)
+            {
+                _settings.ResumeFile = _folderOfIndex.TryGetValue(c.Path, out var resumeFolder) ? resumeFolder : c.Path;
+                _settings.Save();
+            }
             _watcher?.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
@@ -122,7 +126,7 @@ public partial class MainWindow : Window
         if (w is null) return;
         if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
         w.Activate();
-        if (path is not null && File.Exists(path)) await w.OpenFileAsync(path, remember: true);
+        if (path is not null && (File.Exists(path) || Directory.Exists(path))) await w.OpenFileAsync(path, remember: true);
     });
 
     private void InitWindowsIntegration()
@@ -168,6 +172,7 @@ public partial class MainWindow : Window
     private async Task OpenFileAsync(string path, string? fragment = null, bool remember = false)
     {
         path = Path.GetFullPath(path);
+        if (Directory.Exists(path)) { await OpenFolderAsync(path, remember); return; }
         if (!File.Exists(path)) return;
         if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
         if (remember) { _settings.AddRecent(path); RefreshRecent(); }
@@ -190,6 +195,24 @@ public partial class MainWindow : Window
         _history.Navigate(entry);
         Load(_history.Current!);
     }
+
+    // ---------- Ordner öffnen ----------
+
+    private readonly Dictionary<string, string> _folderOfIndex = new(StringComparer.Ordinal);
+
+    /// <summary>Öffnet einen ganzen Ordner: erzeugt eine Übersichtsseite aller Markdown-Dateien und zeigt sie als Wurzel des Baums.</summary>
+    private async Task OpenFolderAsync(string folder, bool remember)
+    {
+        string index;
+        try { index = await Task.Run(() => FolderIndex.Write(folder, _engine)); }
+        catch (Exception ex) { ShowStatus("Ordner konnte nicht gelesen werden: " + ex.Message); return; }
+        _folderOfIndex[index] = folder;
+        if (remember) { _settings.AddRecent(folder); RefreshRecent(); }
+        await NavigateToAsync(new HistoryEntry(index, ViewMode.Normal));
+    }
+
+    /// <summary>Anzeigepfad: bei der Ordner-Übersicht der Ordner selbst.</summary>
+    private string DisplayPath(string path) => _folderOfIndex.TryGetValue(path, out var f) ? "Ordner: " + f : path;
 
     private async void OnBack(object? sender, RoutedEventArgs e) => await GoAsync(back: true);
     private async void OnForward(object? sender, RoutedEventArgs e) => await GoAsync(back: false);
@@ -221,13 +244,13 @@ public partial class MainWindow : Window
         Web.IsVisible = true;
         Web.Navigate(new Uri(url));
 
-        PathText.Text = entry.Path + (entry.Mode switch
+        PathText.Text = DisplayPath(entry.Path) + (entry.Mode switch
         {
             ViewMode.PrintSingle => "   —   Druckansicht",
             ViewMode.PrintTree => "   —   Druckansicht (ganzer Baum)",
             _ => ""
         });
-        Title = Path.GetFileName(entry.Path) + " – MarkDown Viewer";
+        Title = (_folderOfIndex.TryGetValue(entry.Path, out var folderTitle) ? FolderIndex.Title(folderTitle) : Path.GetFileName(entry.Path)) + " – MarkDown Viewer";
         BackButton.IsEnabled = _history.CanGoBack;
         ForwardButton.IsEnabled = _history.CanGoForward;
 
@@ -483,8 +506,7 @@ public partial class MainWindow : Window
     {
         var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.Path.LocalPath;
         if (path is null) return;
-        if (Directory.Exists(path)) return;
-        await OpenFileAsync(path, remember: true);
+        await OpenFileAsync(path, remember: true); // Datei oder Ordner
     }
 
     // ---------- Sidebar ----------
@@ -887,8 +909,8 @@ public partial class MainWindow : Window
 
     private void RefreshRecent()
     {
-        var existing = _settings.Recent.Where(File.Exists).ToList();
-        RecentList.ItemsSource = existing.Select(p => new ListBoxItem { Content = p, Tag = p }).ToList();
+        var existing = _settings.Recent.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        RecentList.ItemsSource = existing.Select(p => new ListBoxItem { Content = (Directory.Exists(p) ? "📁 " : "") + p, Tag = p }).ToList();
         RecentLabel.IsVisible = RecentList.IsVisible = existing.Count > 0;
     }
 

@@ -432,3 +432,43 @@ public class UpdateCheckTests
         finally { File.Delete(path); }
     }
 }
+
+public class FolderIndexTests
+{
+    [Fact]
+    public void Lists_all_markdown_files_in_reading_order_and_links_resolve()
+    {
+        using var d = new TestDir();
+        var readme = d.Write("README.md", "# Projekt\ntext");
+        var b = d.Write("b-datei.md", "# Zweite [Datei] (mit) Zeichen");
+        var sub = d.Write("Kapitel Eins/ärger & mehr.md", "# Ärger");
+        d.Write("Kapitel Eins/tief/x.markdown", "# X");
+        d.Write(".versteckt/nope.md", "# nein");
+        d.Write("node_modules/lib/readme.md", "# nein");
+        d.Write("bild.png", "x");
+        var engine = new MarkdownEngine();
+
+        var md = FolderIndex.BuildMarkdown(d.Root, engine);
+        Assert.StartsWith("# Ordner: ", md);
+        Assert.Contains("4 Markdown-Dateien", md);
+        Assert.DoesNotContain("nope.md", md);
+        Assert.DoesNotContain("node_modules", md);
+        Assert.True(md.IndexOf("README.md") < md.IndexOf("b-datei.md"));   // index/README zuerst
+
+        // Die erzeugte Seite verlinkt jede Datei genau einmal – auch mit Leerzeichen, Klammern und Umlauten im Pfad
+        var file = FolderIndex.Write(d.Root, engine);
+        Assert.True(FolderIndex.IsIndexFile(file));
+        var linked = engine.GetLinkedMarkdownFiles(file);
+        Assert.Equivalent(new[] { readme, b, sub, Path.Combine(d.Root, "Kapitel Eins", "tief", "x.markdown") }.Select(Path.GetFullPath).ToArray(), linked.ToArray());
+        var tree = DocumentTree.Flatten(DocumentTree.Build(file, engine));
+        Assert.Equal(5, tree.Count);   // Übersicht + 4 Dateien
+    }
+
+    [Fact]
+    public void Empty_folder_says_so()
+    {
+        using var d = new TestDir();
+        var md = FolderIndex.BuildMarkdown(d.Root, new MarkdownEngine());
+        Assert.Contains("Keine Markdown-Dateien gefunden", md);
+    }
+}

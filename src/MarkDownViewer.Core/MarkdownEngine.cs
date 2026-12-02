@@ -199,7 +199,7 @@ public sealed partial class MarkdownEngine
                         // Ordner-Link → konkrete README/index-Datei, damit die Navigation sie als Markdown erkennt
                         if (r.Kind == LinkKind.Markdown && !LinkResolver.IsMarkdown((link.Url ?? "").Split('#', '?')[0]))
                             link.Url = string.Join('/', rel.Split('/').Select(Uri.EscapeDataString)) + (r.Fragment is null ? "" : "#" + Uri.EscapeDataString(r.Fragment));
-                        if (included is not null || IsRootRelative(link.Url))
+                        if (included is not null || IsRootRelative(link.Url) || (link.Url ?? "").StartsWith("file:", StringComparison.OrdinalIgnoreCase))
                             link.Url = o.FileUrl(r.Path) + (r.Fragment is null ? "" : "#" + Uri.EscapeDataString(r.Fragment));
                     }
                     break;
