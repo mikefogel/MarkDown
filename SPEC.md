@@ -8,7 +8,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ## Technik
 - .NET 10 SDK (Avalonia 12 benötigt einen neueren Compiler), C#, Avalonia UI 12
 - Rendering: Markdig → HTML → Avalonia `NativeWebView` (WebKitGTK unter Linux, WebView2 unter Windows)
-- Mermaid (12.4.1, MIT), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
+- Mermaid (12.4.1, MIT; Flussdiagramme mit weichen Kurven über `layout: dagre`), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
 - Lokaler HTTP-Server (Kestrel, nur `127.0.0.1`, zufälliger Port) liefert Seiten, Assets und Dateien aus. Dadurch lösen sich relative Bilder/Links wie im Browser auf.
 - Aufteilung: `MarkDownViewer.Core` (Engine, Server, Baum, Verlauf, Suche – ohne UI, getestet) und `MarkDownViewer` (Avalonia-Oberfläche)
 - Plattformen: Windows x64, Linux x64 (Linux benötigt WebKitGTK 4.1 + GTK 3)
@@ -18,7 +18,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ## Funktionen
 
 ### 1. Dateien öffnen
-- **Primär per Drag & Drop** auf das Fenster, kein „Datei öffnen“-Menü
+- **Primär per Drag & Drop** auf das Fenster, kein „Datei öffnen“-Menü. Wird ein **Ordner** abgelegt (oder als Argument übergeben), entsteht eine Übersichtsseite mit allen Markdown-Dateien des Ordners (je Unterordner gegliedert, ohne versteckte Ordner, `node_modules`, `bin`, `obj`; höchstens 2000 Dateien). Sie ist die Wurzel des Baums, daher funktionieren Baum, Suche, Linkprüfung und Baumdruck für den ganzen Ordner
 - Wird eine Datei auf die Dokumentansicht gezogen, fängt der Viewer die `file://`-Navigation ab und öffnet sie im Viewer
 - „✕ Schließen“ (`Strg+W`) führt zurück zur Startseite. Ohne Schließen öffnet der nächste Start automatisch die zuletzt offene Datei wieder
 - **Windows:** Auf der Startseite verknüpft ein Knopf den Viewer pro Benutzer (HKCU, ohne Administratorrechte) mit `.md`/`.markdown`; er erscheint dann unter „Öffnen mit“ und in den Standard-Apps (Windows erlaubt es Programmen nicht, sich selbst zum Standard zu machen), „Eintrag entfernen“ macht es rückgängig
@@ -70,6 +70,12 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Tab **Links**: *Defekte Links im Baum* (fehlende Dateien, Bilder und Überschriften-Anker in allen Dokumenten des Baums, mit Datei und Zeile; Klick öffnet die Stelle) und *Verlinkt von* (Rückverweise: Dokumente im Projektordner – nächster Ordner mit `.git`/`.obsidian`, sonst der übergeordnete –, die auf das aktuelle Dokument zeigen). Externe Adressen werden nicht geprüft. Der Tab-Titel zeigt `Links ✓` oder `Links ⚠ n`
 - Suche im Dokument hebt **alle** Treffer hervor (aktueller Treffer orange), zeigt einen Zähler „3 / 12“ und sucht schon beim Tippen; `Enter`/`F3` weiter, `Shift` zurück, `Esc` leert. Treffer über mehrere Formatierungen hinweg (z. B. halb fett) werden nicht gefunden
 - Diagramm-Vollbild: **SVG speichern** (mit Hintergrund) und **PNG speichern** (2-fach) über den Speichern-Dialog. Mermaid-SVGs enthalten HTML-Beschriftungen (`foreignObject`); Browser zeigen sie, manche Vektor-Editoren nicht – dafür PNG nehmen
+
+### 6b. Weitere Bedienung
+- **Schnellwahl** (`Strg+K`): Dokumente und Überschriften des Baums per Tippen finden, `Enter` öffnet (bei Überschriften mit Sprung)
+- **Lesebreite** umschaltbar (Knopf ↔, wird gemerkt): schmale Spalte (920 px) oder volle Fensterbreite
+- **PDF direkt speichern:** Der Druckdialog bietet „Als PDF speichern“ ohne Systemdialog. Wo die WebView das nicht kann (nicht überall getestet), erscheint ein Hinweis, dann über „Drucken“ und den Systemdialog
+- **Update-Hinweis:** Beim Start (höchstens alle 12 Stunden) wird die neueste GitHub-Release abgefragt (nur lesend, ohne Anmeldung, es werden keine Daten über den Anwender gesendet). Ist sie neuer, erscheint in der Leiste ein Knopf „⬆ vX.Y.Z“, der die Download-Seite im Browser öffnet. Abschalten: in `settings.json` `"CheckUpdates": false`
 
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)

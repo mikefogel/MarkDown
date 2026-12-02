@@ -65,6 +65,9 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 - Tab **Links**: defekte Links, Bilder und Anker im ganzen Baum finden und sehen, **wo die aktuelle Seite verlinkt wird**
 - Suche hebt **alle Treffer** hervor und zählt („3 / 12“); Diagramme lassen sich als **SVG/PNG speichern**
 - **Windows:** Verknüpfung mit `.md` per Knopf; ein Doppelklick öffnet die Datei im schon laufenden Fenster
+- **Ordner öffnen:** Ordner auf das Fenster ziehen, dann erscheint eine Übersicht aller Markdown-Dateien als Baum
+- **Schnellwahl** mit `Strg+K` (Dokumente und Überschriften), umschaltbare **Lesebreite**, **PDF direkt speichern**
+- **Update-Hinweis** für neue Versionen (nur ein Knopf, du lädst selbst; abschaltbar mit `"CheckUpdates": false` in der `settings.json`)
 - **Kapitel-Navigation** am Seitenende (Vorheriges · Übergeordnet · Nächstes), **mehrere Fenster** (`Strg+N`), Zoom wird je Dokument gemerkt
 - Druck mit Kopfzeile (Titel, Datum) und Seitenzahlen (unter Windows)
 - **Schließen** (`Strg+W`) zurück zur Startseite; sonst öffnet der nächste Start die zuletzt offene Datei wieder
