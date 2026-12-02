@@ -33,6 +33,8 @@ tr:nth-child(2n) td { background: var(--code-bg); }
 th { font-weight: 600; }
 ul.contains-task-list { list-style: none; padding-left: 1.2em; }
 .mermaid { text-align: center; margin: 1em 0; }
+.mermaid-error { text-align: left; border: 1px solid #cf222e; border-radius: 6px; padding: .6em 1em; color: #cf222e; background: color-mix(in srgb, #cf222e 8%, transparent); }
+.mermaid-error pre { color: var(--fg); margin: .5em 0 0; }
 .footnotes { font-size: .9em; color: var(--muted); }
 .print-cover, .doc-path { display: none; }
 body[data-mode^="print"] .print-cover { display: block; }

@@ -32,3 +32,12 @@ Inline: $E = mc^2$ und als Block:
 $$
 \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}
 $$
+
+## Nummerierte Beschriftungen
+
+Beschriftungen, die mit „1.“ beginnen, werden von Mermaid sonst als Liste gedeutet:
+
+```mermaid
+flowchart TD
+    A["1. Start<br/>Konfiguration laden"] --> B["2. Prüfen"] --> C["3. Betrieb"]
+```

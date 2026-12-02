@@ -13,7 +13,7 @@
       });
     if (window.mermaid && document.querySelector('.mermaid')) {
       mermaid.initialize({ startOnLoad: false, theme: theme === 'dark' ? 'dark' : 'default', securityLevel: 'strict' });
-      await mermaid.run({ querySelector: '.mermaid' });
+      await renderMermaid();
     }
   } catch (e) { console.error(e); }
 
@@ -96,4 +96,53 @@ function enhance() {
   window.addEventListener('scroll', upd, { passive: true });
   window.addEventListener('resize', upd);
   upd();
+}
+
+// Jedes Mermaid-Diagramm einzeln rendern: ein fehlerhaftes Diagramm darf die übrigen nicht verhindern.
+async function renderMermaid() {
+  const blocks = Array.from(document.querySelectorAll('.mermaid'));
+  let n = 0;
+  for (const el of blocks) {
+    const code = el.textContent;
+    let svg = null, err = null;
+    for (const attempt of [code, protectNumberedLabels(code)]) {
+      if (attempt === null) continue;
+      try {
+        const r = await mermaid.render('mmd-' + (n++), attempt);
+        if (/Unsupported markdown/.test(r.svg)) { err = 'Unsupported markdown'; continue; }
+        svg = r.svg; err = null; break;
+      } catch (e) {
+        err = String((e && e.message) || e).split('\n')[0];
+      }
+    }
+    // von Mermaid bei Fehlern am Seitenende eingefügte Reste entfernen
+    document.querySelectorAll('body > [id^="dmmd-"], body > svg[id^="mmd-"]').forEach(x => x.remove());
+    if (svg) { el.innerHTML = svg; el.dataset.processed = 'true'; }
+    else showMermaidError(el, code, err);
+  }
+}
+
+// Mermaid 11 deutet Beschriftungen wie "1. Schritt" als Markdown-Liste ("Unsupported markdown: list").
+// Das Leerzeichen nach der Nummer wird durch ein geschütztes Leerzeichen ersetzt – optisch identisch, aber keine Liste mehr.
+function protectNumberedLabels(code) {
+  const fixed = code.replace(/(["\[\(\{>|]|<br\s*\/?>|^)([ \t]*\d+[.)])[ \t]+(?=\S)/gim, '$1$2\u00a0');
+  return fixed === code ? null : fixed;
+}
+
+function showMermaidError(el, code, message) {
+  el.textContent = '';
+  const box = document.createElement('div');
+  box.className = 'mermaid-error';
+  const h = document.createElement('strong');
+  h.textContent = 'Mermaid-Diagramm konnte nicht dargestellt werden';
+  const m = document.createElement('div');
+  m.textContent = message || 'Unbekannter Fehler';
+  const d = document.createElement('details');
+  const sm = document.createElement('summary');
+  sm.textContent = 'Quelltext anzeigen';
+  const pre = document.createElement('pre');
+  pre.textContent = code;
+  d.append(sm, pre);
+  box.append(h, m, d);
+  el.appendChild(box);
 }
