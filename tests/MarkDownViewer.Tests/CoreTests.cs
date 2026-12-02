@@ -387,3 +387,48 @@ public class QuickIndexTests
         Assert.All(QuickIndex.Filter(items, ""), i => Assert.Equal(QuickKind.Document, i.Kind));
     }
 }
+
+public class UpdateCheckTests
+{
+    [Theory]
+    [InlineData("v1.7.0", "1.6.0.0", true)]
+    [InlineData("v1.6.1", "1.6.0.0", true)]
+    [InlineData("v2.0.0", "1.9.9.0", true)]
+    [InlineData("v1.6.0", "1.6.0.0", false)]
+    [InlineData("v1.5.9", "1.6.0.0", false)]
+    [InlineData("v1.10.0", "1.9.0.0", true)]
+    [InlineData("1.7", "1.6.0.0", true)]
+    [InlineData("v1.7.0-beta", "1.6.0.0", true)]
+    [InlineData("kaputt", "1.6.0.0", false)]
+    [InlineData("", "1.6.0.0", false)]
+    public void Compares_release_tags_with_the_running_version(string tag, string current, bool newer) =>
+        Assert.Equal(newer, UpdateCheck.IsNewer(tag, Version.Parse(current)));
+
+    [Fact]
+    public async Task Reads_tag_and_page_from_the_release_json()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "mdv-rel-" + Guid.NewGuid().ToString("N") + ".json");
+        await File.WriteAllTextAsync(path, "{\"tag_name\":\"v9.9.9\",\"html_url\":\"https://example.org/r\"}");
+        try
+        {
+            // Ein kleiner lokaler Server liefert die JSON-Antwort (kein Internetzugriff im Test).
+            using var listener = new System.Net.HttpListener();
+            var prefix = $"http://127.0.0.1:{Random.Shared.Next(20000, 60000)}/";
+            listener.Prefixes.Add(prefix);
+            listener.Start();
+            var serve = Task.Run(async () =>
+            {
+                var ctx = await listener.GetContextAsync();
+                var bytes = await File.ReadAllBytesAsync(path);
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.OutputStream.WriteAsync(bytes);
+                ctx.Response.Close();
+            });
+            var r = await UpdateCheck.FetchLatestAsync(prefix);
+            await serve;
+            Assert.Equal("v9.9.9", r!.Tag);
+            Assert.Equal("https://example.org/r", r.Url);
+        }
+        finally { File.Delete(path); }
+    }
+}

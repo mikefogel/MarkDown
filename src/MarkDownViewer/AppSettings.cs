@@ -15,6 +15,9 @@ public sealed class AppSettings
     public Dictionary<string, double> Zoom { get; set; } = [];
     /// <summary>Breite Lesespalte (volle Fensterbreite) statt der schmalen.</summary>
     public bool Wide { get; set; }
+    /// <summary>Beim Start (höchstens alle 12 Stunden) bei GitHub nach einer neueren Version fragen. In settings.json auf false setzen zum Abschalten.</summary>
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime LastUpdateCheck { get; set; }
     public List<string> Recent { get; set; } = [];
 
     /// <summary>Eine gemeinsame Instanz für alle Fenster, damit sie sich nicht gegenseitig überschreiben.</summary>

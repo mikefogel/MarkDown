@@ -11,8 +11,10 @@
         <Button x:Name="BackButton" Grid.Column="0" Content="◀ Zurück" IsEnabled="False" Click="OnBack" ToolTip.Tip="Alt+←" />
         <Button x:Name="ForwardButton" Grid.Column="1" Content="Vor ▶" IsEnabled="False" Click="OnForward" ToolTip.Tip="Alt+→" />
         <Button x:Name="SidebarButton" Grid.Column="2" Content="☰" Click="OnToggleSidebar" ToolTip.Tip="Seitenleiste" />
-        <TextBlock x:Name="PathText" Grid.Column="3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                   Margin="8,0" Opacity="0.75" />
+        <DockPanel Grid.Column="3" Margin="8,0">
+          <Button x:Name="UpdateButton" DockPanel.Dock="Right" IsVisible="False" Margin="8,0,0,0" Click="OnUpdateClicked" />
+          <TextBlock x:Name="PathText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.75" />
+        </DockPanel>
         <TextBox x:Name="SearchBox" Grid.Column="4" Width="210" Watermark="Suchen (Strg+F)" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged" />
         <TextBlock x:Name="FindCount" Grid.Column="5" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" Opacity="0.8" FontSize="12" />
         <Button Grid.Column="6" Content="▲" Click="OnFindPrev" ToolTip.Tip="Vorheriger Treffer" />

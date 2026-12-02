@@ -70,6 +70,7 @@ public partial class MainWindow : Window
             else if (!s_resumeDone && _settings.ResumeFile is { } resume && File.Exists(resume))
                 await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen (nur im ersten Fenster)
             s_resumeDone = true;
+            _ = CheckForUpdateAsync();
         };
         Closed += async (_, _) =>
         {
@@ -79,6 +80,37 @@ public partial class MainWindow : Window
             _watcher?.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
+    }
+
+    // ---------- Update-Hinweis ----------
+
+    private static bool s_updateChecked;
+    private string? _updateUrl;
+
+    /// <summary>Fragt (höchstens alle 12 Stunden, nur im ersten Fenster) die neueste Release ab und zeigt bei einer neueren Version einen Hinweis in der Leiste.</summary>
+    private async Task CheckForUpdateAsync()
+    {
+        if (s_updateChecked || !_settings.CheckUpdates) return;
+        s_updateChecked = true;
+        var testUrl = Environment.GetEnvironmentVariable("MDV_UPDATE_URL"); // nur für Tests
+        if (testUrl is null && DateTime.UtcNow - _settings.LastUpdateCheck < TimeSpan.FromHours(12)) return;
+        try
+        {
+            var latest = await UpdateCheck.FetchLatestAsync(testUrl);
+            if (testUrl is null) { _settings.LastUpdateCheck = DateTime.UtcNow; _settings.Save(); }
+            var current = typeof(MainWindow).Assembly.GetName().Version ?? new Version(1, 0, 0);
+            if (latest is null || !UpdateCheck.IsNewer(latest.Tag, current)) return;
+            _updateUrl = latest.Url;
+            UpdateButton.Content = "⬆ " + latest.Tag;
+            ToolTip.SetTip(UpdateButton, $"Neue Version {latest.Tag} verfügbar – öffnet die Download-Seite im Browser");
+            UpdateButton.IsVisible = true;
+        }
+        catch { /* offline oder GitHub nicht erreichbar: kein Hinweis, kein Fehler */ }
+    }
+
+    private void OnUpdateClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_updateUrl is not null) ExternalOpener.Open(_updateUrl);
     }
 
     // ---------- Zweiter Start / Windows-Integration ----------

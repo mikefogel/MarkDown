@@ -39,7 +39,7 @@ public partial class MainWindow
                     case "status":
                         var c = _history.Current;
                         File.AppendAllText(file + ".out",
-                            $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title} text={PathText.Text}\n");
+                            $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title} text={PathText.Text} update={(UpdateButton.IsVisible ? UpdateButton.Content : "-")}\n");
                         break;
                     case "printnow": _pendingPrint = true; await NavigateToAsync(new HistoryEntry(_history.Current!.Path, arg == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle)); break;
                     case "printdialog": _ = PrintAsync(); break;
