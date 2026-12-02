@@ -260,6 +260,13 @@ public partial class MainWindow : Window
         if (uri.Scheme is "about" or "data" or "blob") return;
         if (_allowedUrl is not null && uri.AbsoluteUri == new Uri(_allowedUrl).AbsoluteUri) return;
 
+        if (_server.TryParseAction(uri, out var action))
+        {
+            e.Cancel = true;
+            Dispatcher.UIThread.Post(async () => await HandlePageActionAsync(action));
+            return;
+        }
+
         if (_server.TryParse(uri, out var path, out var mode, out var fragment))
         {
             var cur = _history.Current;
@@ -289,6 +296,67 @@ public partial class MainWindow : Window
         {
             ExternalOpener.Open(uri.AbsoluteUri);
         }
+    }
+
+    // ---------- Aktionen der Seite (Diagramm speichern) ----------
+
+    /// <summary>Nur für automatisierte Tests: Zielpfad statt Speichern-Dialog.</summary>
+    internal string? ExportTestPath;
+
+    private async Task HandlePageActionAsync(string action)
+    {
+        if (action != "export") return;
+        try
+        {
+            var raw = await Web.InvokeScript("window.__export ? JSON.stringify(window.__export) : ''");
+            var json = UnwrapScriptResult(raw);
+            if (string.IsNullOrEmpty(json)) return;
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("error", out var err)) { ShowStatus(err.GetString() ?? "Export fehlgeschlagen."); return; }
+            var name = root.GetProperty("name").GetString() ?? "diagramm";
+            var bytes = root.GetProperty("encoding").GetString() == "base64"
+                ? Convert.FromBase64String(root.GetProperty("data").GetString() ?? "")
+                : new System.Text.UTF8Encoding(false).GetBytes(root.GetProperty("data").GetString() ?? "");
+            var ext = Path.GetExtension(name).TrimStart('.');
+
+            string? target = ExportTestPath;
+            if (target is null)
+            {
+                var file = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
+                {
+                    Title = "Diagramm speichern",
+                    SuggestedFileName = name,
+                    DefaultExtension = ext,
+                    FileTypeChoices = [new Avalonia.Platform.Storage.FilePickerFileType(ext.ToUpperInvariant()) { Patterns = [$"*.{ext}"] }]
+                });
+                target = file?.Path.LocalPath;
+            }
+            if (target is null) return;
+            await File.WriteAllBytesAsync(target, bytes);
+            ShowStatus($"Gespeichert: {target}");
+        }
+        catch (Exception ex) { ShowStatus("Speichern fehlgeschlagen: " + ex.Message); }
+    }
+
+    /// <summary>WebView2 liefert Skriptergebnisse JSON-kodiert (in Anführungszeichen), andere Engines unverändert.</summary>
+    private static string? UnwrapScriptResult(string? raw)
+    {
+        if (raw is null) return null;
+        raw = raw.Trim();
+        if (raw.Length >= 2 && raw[0] == '"' && raw[^1] == '"')
+        {
+            try { return JsonSerializer.Deserialize<string>(raw); } catch { }
+        }
+        return raw;
+    }
+
+    private async void ShowStatus(string text)
+    {
+        var shown = PathText.Text;
+        PathText.Text = text;
+        await Task.Delay(5000);
+        if (PathText.Text == text) PathText.Text = shown;
     }
 
     private void OnNewWindowRequested(object? sender, WebViewNewWindowRequestedEventArgs e)

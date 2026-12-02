@@ -63,6 +63,17 @@ public sealed class LocalServer : IAsyncDisposable
                + (string.IsNullOrEmpty(fragment) ? "" : "#" + Uri.EscapeDataString(fragment));
     }
 
+    /// <summary>Erkennt Aktions-Adressen der Seite an die App (…/act/&lt;name&gt;); sie werden von der App abgefangen und nie ausgeliefert.</summary>
+    public bool TryParseAction(Uri uri, out string action)
+    {
+        action = "";
+        if (uri.Scheme != "http" || uri.Host != "127.0.0.1" || uri.Port != Port) return false;
+        var prefix = $"/{Token}/act/";
+        if (!uri.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        action = uri.AbsolutePath[prefix.Length..];
+        return action.Length > 0;
+    }
+
     /// <summary>Erkennt, ob eine URL auf eine Datei dieses Servers zeigt.</summary>
     public bool TryParse(Uri uri, out string path, out ViewMode mode, out string? fragment)
     {

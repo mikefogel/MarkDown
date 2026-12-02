@@ -83,6 +83,9 @@ h1:hover a.anchor, h2:hover a.anchor, h3:hover a.anchor, h4:hover a.anchor, h5:h
 #diagram-viewer .dv-bar button { font: 13px/1 inherit; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); cursor: pointer; }
 #diagram-viewer .dv-bar button:hover { border-color: var(--link); }
 #diagram-viewer .dv-bar button:last-child { margin-left: auto; }
+#diagram-viewer .dv-bar button:nth-last-child(3), #diagram-viewer .dv-bar button:nth-last-child(2) { margin-left: 8px; }
+#diagram-viewer .dv-bar button:nth-last-child(3) { margin-left: auto; }
+#diagram-viewer .dv-bar button:last-child { margin-left: 8px; }
 #diagram-viewer .dv-zoom { min-width: 4.5em; text-align: center; color: var(--muted); font-size: 13px; }
 #diagram-viewer .dv-view { flex: 1; overflow: auto; cursor: grab; padding: 16px; touch-action: none; }
 #diagram-viewer .dv-view.dragging { cursor: grabbing; user-select: none; }

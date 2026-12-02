@@ -222,6 +222,8 @@ function openDiagram(src) {
     mk('100 %', 'Originalgröße', () => apply(1, ...center())),
     mk('Breite', 'An die Breite anpassen (0)', fitWidth),
     mk('Einpassen', 'Ganz sichtbar', fit),
+    mk('SVG speichern', 'Diagramm als SVG-Datei speichern', () => exportDiagram(src, 'svg')),
+    mk('PNG speichern', 'Diagramm als PNG-Bild (2-fach) speichern', () => exportDiagram(src, 'png')),
     mk('✕ Schließen', 'Esc', close)
   );
   box.append(bar, view);
@@ -253,4 +255,57 @@ function openDiagram(src) {
 
   // erst nach dem Einfügen in die Seite, damit die Größe bekannt ist
   requestAnimationFrame(() => { const r = view.getBoundingClientRect(); nw = nw || r.width; nh = nh || r.height; apply(1, 0, 0); });
+}
+
+// ---------- Diagramm-Export (SVG / PNG) ----------
+// Die Seite legt das Ergebnis in window.__export ab und löst über eine Aktions-Adresse die App aus, die es abholt und speichert.
+function diagramSvgText(svgEl) {
+  const clone = svgEl.cloneNode(true);
+  const vb = (svgEl.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+  const r = svgEl.getBoundingClientRect();
+  const w = vb.length === 4 && vb[2] > 0 ? vb[2] : Math.ceil(r.width);
+  const h = vb.length === 4 && vb[3] > 0 ? vb[3] : Math.ceil(r.height);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('width', w); clone.setAttribute('height', h);
+  clone.removeAttribute('style');
+  clone.style.maxWidth = 'none';
+  // Hintergrund einsetzen, sonst sind helle Linien/Schrift (dunkles Theme) auf weißem Grund unsichtbar
+  const bg = getComputedStyle(document.body).backgroundColor || '#fff';
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  rect.setAttribute('x', vb[0] || 0); rect.setAttribute('y', vb[1] || 0);
+  rect.setAttribute('width', w); rect.setAttribute('height', h); rect.setAttribute('fill', bg);
+  clone.insertBefore(rect, clone.firstChild);
+  return { text: '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone), w, h };
+}
+
+function exportName(ext) {
+  const base = (document.title || 'diagramm').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'diagramm';
+  return base + '-diagramm.' + ext;
+}
+
+function sendExport(obj) {
+  window.__export = obj;
+  const token = location.pathname.split('/')[1];
+  location.href = location.origin + '/' + token + '/act/export';
+}
+
+function exportDiagram(svgEl, fmt) {
+  let d;
+  try { d = diagramSvgText(svgEl); } catch (e) { sendExport({ error: 'SVG konnte nicht erzeugt werden: ' + e }); return; }
+  if (fmt === 'svg') { sendExport({ name: exportName('svg'), mime: 'image/svg+xml', encoding: 'text', data: d.text }); return; }
+  const scale = 2;
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = Math.round(d.w * scale); c.height = Math.round(d.h * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      sendExport({ name: exportName('png'), mime: 'image/png', encoding: 'base64', data: url.slice(url.indexOf(',') + 1) });
+    } catch (e) {
+      sendExport({ error: 'PNG-Export ist in dieser WebView nicht möglich (' + (e && e.name || e) + '). Bitte SVG speichern.' });
+    }
+  };
+  img.onerror = () => sendExport({ error: 'PNG-Export fehlgeschlagen: Bild konnte nicht erzeugt werden. Bitte SVG speichern.' });
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.text);
 }

@@ -45,6 +45,7 @@ public partial class MainWindow
                     case "printdialog": _ = PrintAsync(); break;
                     case "zoom": await SetZoomAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "newwindow": OpenNewWindow(); break;
+                    case "exportpath": ExportTestPath = arg; break;
                     case "close": CloseDocument(); break;
                     case "quit": Close(); break;
                 }
