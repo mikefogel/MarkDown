@@ -11,11 +11,12 @@ public partial class QuickOpenWindow : Window
 
     public QuickOpenWindow() : this([]) { }
 
-    public QuickOpenWindow(IReadOnlyList<QuickItem> items)
+    public QuickOpenWindow(IReadOnlyList<QuickItem> items, string? title = null)
     {
         InitializeComponent();
         _items = items;
-        Info.Text = $"{items.Count(i => i.Kind == QuickKind.Document)} Dokumente, {items.Count(i => i.Kind == QuickKind.Heading)} Überschriften · ↑↓ wählen · Enter öffnen · Esc schließen";
+        if (title is not null) Title = title;
+        Info.Text = title is not null ? $"{items.Count} Überschriften · ↑↓ wählen · Enter springen · Esc schließen" : $"{items.Count(i => i.Kind == QuickKind.Document)} Dokumente, {items.Count(i => i.Kind == QuickKind.Heading)} Überschriften · ↑↓ wählen · Enter öffnen · Esc schließen";
         Opened += (_, _) => { Query.Focus(); Refresh(); };
     }
 

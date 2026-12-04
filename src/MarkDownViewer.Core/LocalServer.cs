@@ -23,6 +23,8 @@ public sealed class LocalServer : IAsyncDisposable
     private readonly WebApplication _app;
     private readonly MarkdownEngine _engine;
 
+    /// <summary>Wird von der App gesetzt (Kästchen, Schrift, Stylesheet usw.) und beim Rendern jeder Seite gelesen.</summary>
+    public ViewSettings View { get; } = new();
     public string Token { get; }
     public int Port { get; private set; }
     public string BaseUrl => $"http://127.0.0.1:{Port}/{Token}/";
@@ -54,7 +56,7 @@ public sealed class LocalServer : IAsyncDisposable
     public string DocUrl(string path, ViewMode mode = ViewMode.Normal, string? theme = null, double scrollY = 0, string? fragment = null, string? from = null, bool wide = false)
     {
         var q = new List<string>();
-        if (mode != ViewMode.Normal) q.Add("mode=" + (mode == ViewMode.PrintTree ? "tree" : "single"));
+        if (mode != ViewMode.Normal) q.Add("mode=" + (mode == ViewMode.PrintTree ? "tree" : mode == ViewMode.Graph ? "graph" : "single"));
         if (theme is not null) q.Add("theme=" + theme);
         if (scrollY >= 1) q.Add("y=" + Math.Round(scrollY).ToString(CultureInfo.InvariantCulture));
         if (wide) q.Add("wide=1");
@@ -76,6 +78,8 @@ public sealed class LocalServer : IAsyncDisposable
     }
 
     /// <summary>Erkennt, ob eine URL auf eine Datei dieses Servers zeigt.</summary>
+    public static bool WantsNewTab(Uri uri) => uri.Query.Contains("newtab=1");
+
     public bool TryParse(Uri uri, out string path, out ViewMode mode, out string? fragment)
     {
         path = ""; mode = ViewMode.Normal; fragment = null;
@@ -83,7 +87,8 @@ public sealed class LocalServer : IAsyncDisposable
         var prefix = $"/{Token}/";
         if (!uri.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal)) return false;
         if (!FileUrls.TryFromUrlPath(uri.AbsolutePath[prefix.Length..], out path)) return false;
-        if (uri.Query.Contains("mode=tree")) mode = ViewMode.PrintTree;
+        if (uri.Query.Contains("mode=graph")) mode = ViewMode.Graph;
+        else if (uri.Query.Contains("mode=tree")) mode = ViewMode.PrintTree;
         else if (uri.Query.Contains("mode=single")) mode = ViewMode.PrintSingle;
         if (uri.Fragment.Length > 1) fragment = Uri.UnescapeDataString(uri.Fragment[1..]);
         return true;
@@ -133,12 +138,12 @@ public sealed class LocalServer : IAsyncDisposable
         if (LinkResolver.IsMarkdown(file))
         {
             var q = ctx.Request.Query;
-            var mode = q["mode"] == "tree" ? ViewMode.PrintTree : q["mode"] == "single" ? ViewMode.PrintSingle : ViewMode.Normal;
-            var theme = q["theme"] == "dark" ? "dark" : "light";
+            var mode = q["mode"] == "tree" ? ViewMode.PrintTree : q["mode"] == "single" ? ViewMode.PrintSingle : q["mode"] == "graph" ? ViewMode.Graph : ViewMode.Normal;
+            var theme = q["theme"].ToString() is "dark" or "sepia" ? q["theme"].ToString() : "light";
             double.TryParse(q["y"], NumberStyles.Float, CultureInfo.InvariantCulture, out var y);
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
             string html;
-            try { html = _engine.RenderPage(file, new RenderOptions(mode, theme, y, AssetBase, nonce, FileUrl, q["from"].ToString() is { Length: > 0 } fr ? fr : null, q["wide"] == "1")); }
+            try { html = _engine.RenderPage(file, new RenderOptions(mode, theme, y, AssetBase, nonce, FileUrl, q["from"].ToString() is { Length: > 0 } fr ? fr : null, q["wide"] == "1", View)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { res.StatusCode = 500; await res.WriteAsync("Datei nicht lesbar: " + ex.Message); return; }
             res.ContentType = "text/html; charset=utf-8";

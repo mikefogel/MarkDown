@@ -20,7 +20,20 @@ public sealed record RenderOptions(
     string Nonce,
     Func<string, string> FileUrl,
     string? From = null,
-    bool Wide = false);
+    bool Wide = false,
+    ViewSettings? View = null);
+
+/// <summary>Anzeigeoptionen, die die App dem Server mitgibt (Kästchen abhaken, Rand-Gliederung, Schrift, eigenes Stylesheet, Textmarker).</summary>
+public sealed class ViewSettings
+{
+    public bool EditCheckboxes { get; set; } = true;
+    public bool Rail { get; set; }
+    public string? FontFamily { get; set; }
+    /// <summary>0 = Standard (16 px)</summary>
+    public int FontSize { get; set; }
+    public string? UserCssPath { get; set; }
+    public HighlightStore Highlights { get; set; } = new();
+}
 
 public sealed record LinkRef(int Line, string Text, string Url, bool IsImage);
 
@@ -92,7 +105,7 @@ public sealed partial class MarkdownEngine
     {
         path = Path.GetFullPath(path);
         // Druckansichten sind immer hell (weißer Grund, keine schwarzen Seiten), unabhängig vom gewählten Theme
-        if (o.Mode != ViewMode.Normal) o = o with { Theme = "light" };
+        if (o.Mode is ViewMode.PrintSingle or ViewMode.PrintTree) o = o with { Theme = "light" };
         string body, title;
         if (o.Mode == ViewMode.PrintTree)
         {
@@ -101,13 +114,58 @@ public sealed partial class MarkdownEngine
             body = RenderTree(docs, o);
             title = root.Title;
         }
+        else if (o.Mode == ViewMode.Graph)
+        {
+            body = RenderGraph(path, o);
+            title = "Dokumentgraph – " + GetTitle(path);
+        }
         else
         {
             body = RenderBody(path, o, prefix: "", included: null);
             if (o.Mode == ViewMode.Normal) body += ChapterNav(path, o);
             title = GetTitle(path);
         }
-        return Template(body, title, o);
+        return Template(body, title, o, path);
+    }
+
+    /// <summary>Dokumentgraph: alle Dokumente des Baums ab dieser Datei als Knoten, ihre Links als Kanten (gezeichnet von app.js).</summary>
+    private string RenderGraph(string path, RenderOptions o)
+    {
+        var docs = DocumentTree.Flatten(DocumentTree.Build(path, this));
+        var index = new Dictionary<string, int>(LinkResolver.PathComparer);
+        for (var i = 0; i < docs.Count; i++) index[docs[i].Path] = i;
+        var edges = new List<int[]>();
+        for (var i = 0; i < docs.Count; i++)
+            foreach (var l in GetLinkedMarkdownFiles(docs[i].Path))
+                if (index.TryGetValue(l, out var j)) edges.Add([i, j]);
+        var data = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            nodes = docs.Select((d, i) => new { id = i, title = d.Title, depth = d.Depth, url = o.FileUrl(d.Path), current = i == 0 }),
+            edges
+        });
+        return $"<h1>Dokumentgraph</h1><p class=\"print-meta\">{docs.Count} Dokumente, {edges.Count} Links. Ein Klick auf einen Knoten öffnet das Dokument, mit dem Mausrad lässt sich zoomen, mit gedrückter Maustaste verschieben.</p>"
+             + $"<div id=\"graph-root\" data-graph=\"{Enc(data)}\"></div>";
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Ticks, string Text)> PreviewCache = new();
+
+    /// <summary>Kurzvorschau eines Dokuments: Titel und erster Absatz (für die Karte beim Überfahren eines Links).</summary>
+    public string GetPreview(string path)
+    {
+        try
+        {
+            var ticks = File.GetLastWriteTimeUtc(path).Ticks;
+            if (PreviewCache.TryGetValue(path, out var c) && c.Ticks == ticks) return c.Text;
+            var doc = Parse(path);
+            var title = GetTitle(path);
+            var para = doc.Descendants<ParagraphBlock>().Select(p => PlainText(p.Inline).Trim()).FirstOrDefault(t => t.Length > 0) ?? "";
+            if (para.Length > 220) para = para[..220].TrimEnd() + " …";
+            var text = para.Length > 0 ? title + "\n" + para : title;
+            if (PreviewCache.Count > 2000) PreviewCache.Clear();
+            PreviewCache[path] = (ticks, text);
+            return text;
+        }
+        catch { return ""; }
     }
 
     /// <summary>Fußleiste „Vorheriges / Übergeordnet / Nächstes Kapitel“ anhand der Link-Reihenfolge im Dokument, von dem aus geöffnet wurde.</summary>
@@ -167,6 +225,7 @@ public sealed partial class MarkdownEngine
                 if (!string.IsNullOrEmpty(attrs.Id)) attrs.Id = prefix + attrs.Id;
             }
 
+        var previews = 0;
         foreach (var link in doc.Descendants<LinkInline>().Where(l => !l.IsImage))
         {
             var r = LinkResolver.Resolve(link.Url, dir);
@@ -196,6 +255,8 @@ public sealed partial class MarkdownEngine
                     {
                         var rel = Path.GetRelativePath(dir, r.Path).Replace('\\', '/');
                         attrs.AddProperty("data-target", rel);
+                        if (r.Kind == LinkKind.Markdown && included is null && previews++ < 40 && GetPreview(r.Path) is { Length: > 0 } pv)
+                            attrs.AddProperty("data-preview", pv);
                         // Ordner-Link → konkrete README/index-Datei, damit die Navigation sie als Markdown erkennt
                         if (r.Kind == LinkKind.Markdown && !LinkResolver.IsMarkdown((link.Url ?? "").Split('#', '?')[0]))
                             link.Url = string.Join('/', rel.Split('/').Select(Uri.EscapeDataString)) + (r.Fragment is null ? "" : "#" + Uri.EscapeDataString(r.Fragment));
@@ -211,6 +272,17 @@ public sealed partial class MarkdownEngine
         Pipeline.Setup(renderer);
         renderer.Render(doc);
         var html = FrontMatterHtml(doc) + sw.ToString();
+
+        // Kästchen kennen ihre Quellzeile, damit sie abgehakt und in die Datei zurückgeschrieben werden können
+        if (included is null)
+        {
+            var tasks = doc.Descendants<Markdig.Extensions.TaskLists.TaskList>().ToList();
+            if (tasks.Count > 0 && TaskInputRegex().Matches(html).Count == tasks.Count)
+            {
+                var n = 0;
+                html = TaskInputRegex().Replace(html, _ => $"<input data-line=\"{tasks[n++].Line + 1}\" disabled=\"disabled\" type=\"checkbox\"");
+            }
+        }
 
         html = SrcRegex().Replace(html, m =>
         {
@@ -240,27 +312,49 @@ public sealed partial class MarkdownEngine
         return sb.Append("</table></details>").ToString();
     }
 
+    [GeneratedRegex(@"<input disabled=""disabled"" type=""checkbox""")]
+    private static partial Regex TaskInputRegex();
+
     [GeneratedRegex(@"^([A-Za-z0-9_\- ]+):\s*(.*)$")]
     private static partial Regex FrontMatterLineRegex();
 
     private static MarkdownDocument Parse(string path) => Markdown.Parse(WikiLinks.Rewrite(File.ReadAllText(path), Path.GetDirectoryName(Path.GetFullPath(path))!), Pipeline);
 
-    private static string Template(string body, string title, RenderOptions o)
+    private static string Template(string body, string title, RenderOptions o, string? path = null)
     {
         var mode = o.Mode switch { ViewMode.PrintSingle => "print-single", ViewMode.PrintTree => "print-tree", _ => "normal" };
+        var normal = o.Mode == ViewMode.Normal;
+        var v = normal ? o.View : null;
+        var htmlStyle = new StringBuilder();
+        if (v is { FontSize: > 0 }) htmlStyle.Append("--font-size:").Append(Math.Clamp(v.FontSize, 10, 32)).Append("px;");
+        if (v?.FontFamily is { Length: > 0 } ff && FontFamilyRegex().IsMatch(ff)) htmlStyle.Append("--font-body:").Append(ff).Append(';');
+        var userCss = new StringBuilder();
+        if (v?.UserCssPath is { } uc && File.Exists(uc)) userCss.Append($"<link rel=\"stylesheet\" href=\"{Enc(o.FileUrl(uc))}\">");
+        if (normal && path is not null && Path.Combine(Path.GetDirectoryName(path)!, "viewer.css") is var fc && File.Exists(fc))
+            userCss.Append($"<link rel=\"stylesheet\" href=\"{Enc(o.FileUrl(fc))}\">");
+        var bodyAttrs = new StringBuilder();
+        if (normal && v is not null && path is not null)
+        {
+            if (v.EditCheckboxes && !new FileInfo(path).IsReadOnly) bodyAttrs.Append(" data-edit=\"1\"");
+            bodyAttrs.Append(" data-mtime=\"").Append(File.GetLastWriteTimeUtc(path).Ticks).Append('"');
+            if (v.Rail) bodyAttrs.Append(" data-rail=\"1\"");
+            bodyAttrs.Append(" data-hl=\"").Append(Enc(v.Highlights.LoadJson(path))).Append('"');
+        }
+        var hljs = o.Theme == "dark" ? "dark" : "light";
         string Script(string f) => $"<script nonce=\"{o.Nonce}\" src=\"{o.AssetBase}{f}\"></script>";
         return $$"""
             <!doctype html>
-            <html lang="de" data-theme="{{o.Theme}}" style="--doc-title:{{CssString(title)}};--print-date:{{CssString(DateTime.Now.ToString("d", CultureInfo.GetCultureInfo("de-DE")))}}">
+            <html lang="de" data-theme="{{o.Theme}}" style="{{htmlStyle}}--doc-title:{{CssString(title)}};--print-date:{{CssString(DateTime.Now.ToString("d", CultureInfo.GetCultureInfo("de-DE")))}}">
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <title>{{Enc(title)}}</title>
             <link rel="stylesheet" href="{{o.AssetBase}}app.css">
             <link rel="stylesheet" href="{{o.AssetBase}}katex.min.css">
-            <link rel="stylesheet" href="{{o.AssetBase}}hljs-{{o.Theme}}.css">
+            <link rel="stylesheet" href="{{o.AssetBase}}hljs-{{hljs}}.css">
+            {{userCss}}
             </head>
-            <body data-mode="{{mode}}"{{(o.Wide ? " data-wide=\"1\"" : "")}} data-y="{{o.ScrollY.ToString("0", CultureInfo.InvariantCulture)}}">
+            <body data-mode="{{mode}}"{{(o.Wide ? " data-wide=\"1\"" : "")}}{{bodyAttrs}} data-y="{{o.ScrollY.ToString("0", CultureInfo.InvariantCulture)}}">
             <main class="markdown-body">
             {{body}}
             </main>
@@ -269,6 +363,7 @@ public sealed partial class MarkdownEngine
             {{Script("auto-render.min.js")}}
             {{Script("mermaid.min.js")}}
             {{Script("app.js")}}
+            {{Script("extras.js")}}
             </body>
             </html>
             """;
@@ -298,6 +393,9 @@ public sealed partial class MarkdownEngine
         }
         return sb.ToString();
     }
+
+    [GeneratedRegex(@"^[A-Za-z0-9 ,'\-]{1,120}$")]
+    private static partial Regex FontFamilyRegex();
 
     [GeneratedRegex(@"src=""((?![A-Za-z][A-Za-z0-9+.\-]+:|//|#)[^""]*)""")]
     private static partial Regex SrcRegex();

@@ -11,7 +11,7 @@ public sealed record BackLinkResult(string Root, IReadOnlyList<BackLink> Links, 
 public static class BackLinks
 {
     private static readonly object Gate = new();
-    private static (string Root, DateTime At, Dictionary<string, List<string>> Index, bool Complete)? _cache;
+    private static (string Root, DateTime At, Dictionary<string, List<string>> Index, bool Complete, List<string> Files)? _cache;
 
     public static string FindRoot(string file)
     {
@@ -27,41 +27,56 @@ public static class BackLinks
     {
         target = Path.GetFullPath(target);
         var root = FindRoot(target);
-        Dictionary<string, List<string>> index;
-        bool complete;
-        lock (Gate)
-        {
-            if (_cache is { } c && c.Root == root && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(20)) { index = c.Index; complete = c.Complete; }
-            else
-            {
-                (index, complete) = BuildIndex(root, engine, maxFiles, budgetMs);
-                _cache = (root, DateTime.UtcNow, index, complete);
-            }
-        }
+        var (index, complete, _) = GetIndex(root, engine, maxFiles, budgetMs);
         var links = index.TryGetValue(target, out var src)
             ? src.Where(p => !LinkResolver.PathComparer.Equals(p, target)).Select(p => new BackLink(p, engine.GetTitle(p))).OrderBy(b => b.Path, LinkResolver.PathComparer).ToList()
             : [];
         return new BackLinkResult(root, links, complete);
     }
 
+    private static (Dictionary<string, List<string>> Index, bool Complete, List<string> Files) GetIndex(string root, MarkdownEngine engine, int maxFiles, int budgetMs)
+    {
+        lock (Gate)
+        {
+            if (_cache is { } c && c.Root == root && DateTime.UtcNow - c.At < TimeSpan.FromSeconds(20)) return (c.Index, c.Complete, c.Files);
+            var (index, complete, files) = BuildIndex(root, engine, maxFiles, budgetMs);
+            _cache = (root, DateTime.UtcNow, index, complete, files);
+            return (index, complete, files);
+        }
+    }
+
+    /// <summary>Markdown-Dateien im Projektordner von <paramref name="anyFile"/>, auf die kein anderes Dokument verweist (ohne index/README, die Einstiegspunkte sind).</summary>
+    public static (string Root, IReadOnlyList<BackLink> Orphans, bool Complete) FindOrphans(string anyFile, MarkdownEngine engine, int maxFiles = 3000, int budgetMs = 5000)
+    {
+        var root = FindRoot(anyFile);
+        var (index, complete, files) = GetIndex(root, engine, maxFiles, budgetMs);
+        var orphans = files
+            .Where(f => !LinkResolver.IndexNames.Contains(Path.GetFileName(f), StringComparer.OrdinalIgnoreCase) && (!index.TryGetValue(f, out var src) || src.All(s => LinkResolver.PathComparer.Equals(s, f))))
+            .Select(f => new BackLink(f, engine.GetTitle(f)))
+            .ToList();
+        return (root, orphans, complete);
+    }
+
     public static void ClearCache() { lock (Gate) _cache = null; }
 
-    private static (Dictionary<string, List<string>>, bool) BuildIndex(string root, MarkdownEngine engine, int maxFiles, int budgetMs)
+    private static (Dictionary<string, List<string>>, bool, List<string>) BuildIndex(string root, MarkdownEngine engine, int maxFiles, int budgetMs)
     {
         var index = new Dictionary<string, List<string>>(LinkResolver.PathComparer);
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var count = 0;
         var complete = true;
+        var files = new List<string>();
         foreach (var file in EnumerateMarkdown(root))
         {
             if (++count > maxFiles || sw.ElapsedMilliseconds > budgetMs) { complete = false; break; }
+            files.Add(file);
             foreach (var linked in engine.GetLinkedMarkdownFiles(file))
             {
                 if (!index.TryGetValue(linked, out var list)) index[linked] = list = [];
                 list.Add(file);
             }
         }
-        return (index, complete);
+        return (index, complete, files);
     }
 
     private static IEnumerable<string> EnumerateMarkdown(string root)

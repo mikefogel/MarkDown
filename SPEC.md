@@ -1,6 +1,6 @@
 # MarkDown Viewer – Spezifikation
 
-Status: v1.0 implementiert (Release wird nach Freigabe per Tag `v*` erstellt).
+Status: aktuell v1.9.0 (umgesetzt, noch nicht veröffentlicht). Releases entstehen per Tag `v*`; v1.0.0 bis v1.8.0 sind veröffentlicht.
 
 ## Ziel
 Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die aus mehreren verlinkten `.md`-Dateien bestehen (z. B. `index.md` → Kapitel → Unterkapitel). Nur lesen, nicht bearbeiten. Rein private Nutzung.
@@ -11,7 +11,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Mermaid (12.4.1, MIT; Flussdiagramme mit weichen Kurven über `layout: dagre`), KaTeX und highlight.js werden als lokale Assets in die Anwendung eingebettet (offline, kein CDN)
 - Lokaler HTTP-Server (Kestrel, nur `127.0.0.1`, zufälliger Port) liefert Seiten, Assets und Dateien aus. Dadurch lösen sich relative Bilder/Links wie im Browser auf.
 - Aufteilung: `MarkDownViewer.Core` (Engine, Server, Baum, Verlauf, Suche – ohne UI, getestet) und `MarkDownViewer` (Avalonia-Oberfläche)
-- Plattformen: Windows x64, Linux x64 (Linux benötigt WebKitGTK 4.1 + GTK 3)
+- Plattformen: Windows x64, Linux x64 (Linux benötigt WebKitGTK 4.1 + GTK 3), dazu ein RPM für Fedora x64
 - Repo: `mikefogel/MarkDown` (public, ohne Lizenzdatei – bewusst), CI/CD mit GitHub Actions
 - **Gebaut wird ausschließlich in der Pipeline**, nie lokal.
 
@@ -78,6 +78,52 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - **PDF direkt speichern:** Der Druckdialog bietet „Als PDF speichern“ ohne Systemdialog. Wo die WebView das nicht kann (nicht überall getestet), erscheint ein Hinweis, dann über „Drucken“ und den Systemdialog
 - **Update-Hinweis:** Beim Start (höchstens alle 12 Stunden) wird die neueste GitHub-Release abgefragt (nur lesend, ohne Anmeldung, es werden keine Daten über den Anwender gesendet). Ist sie neuer, erscheint in der Leiste ein Knopf „⬆ vX.Y.Z“, der die Download-Seite im Browser öffnet. Abschalten: in `settings.json` `"CheckUpdates": false`
 
+### 6c. Tastatur, Lesezeichen, Fokusmodus, Hilfe
+- **Tasten im Dokument** (nicht in Eingabefeldern, nicht bei geöffnetem Diagramm/Bild): `Rücktaste` zurück; `←`/`→` klicken das Kapitelfeld „Vorheriges“/„Nächstes“ (nur wenn vorhanden); `Pos1`/`g` oben, `Ende`/`G` unten; `j`/`k` scrollen um 90 px; `n`/`p` zur nächsten/vorherigen Überschrift; `/` fokussiert die Suche; `o` Gliederung am Rand; `r` Vorlesen
+- Das WebView behält den Tastaturfokus. Die Seite (`app.js`) leitet daher Strg+F/K/P/W/N/B/D/T/G, Strg+Umschalt+T, Strg+Tab, F1, F11 und `Esc` (nur im Fokusmodus) über Aktions-Adressen (`…/act/<name>`, wie beim Export) an die App weiter; dieselben Kürzel gelten direkt, wenn die App den Fokus hat
+- **Lesezeichen** (`Strg+D`, Menü „Lesezeichen“): Dokument, Scroll-Position und Beschriftung „Titel › nächste Überschrift darüber“; an einer Stelle mit vorhandenem Lesezeichen (±300 px) entfernt `Strg+D` es wieder. Anzeige im Menü und auf der Startseite, „Alle entfernen“ im Menü; höchstens 100; nicht für Hilfe und Ordner-Übersichten
+- **Zuletzt gelesene Stelle:** Die Scroll-Position wird je Dokument gemerkt (Prüfung alle 4 s, nur ab 200 px Tiefe, höchstens 300 Einträge) und beim Öffnen per Drag & Drop, Startargument, Liste oder Wiederaufnahme wiederhergestellt – nicht bei Links, Verlauf, Baum oder Suche
+- **Fokusmodus** (`F11`): Vollbild ohne Menü, Werkzeugleiste und Seitenleiste; `F11`/`Esc` stellt den vorherigen Zustand wieder her. `Strg+B` blendet die Seitenleiste ein/aus
+- **Hilfe** (`F1`, Menü „Hilfe“ mit Hilfe, Tastenkürzel, Info): `Assets/hilfe.md` ist ins Programm eingebettet, wird mit der Versionsnummer nach `%TEMP%/MarkDownViewer/hilfe.md` geschrieben und im Viewer geöffnet (nicht in „Zuletzt geöffnet“, nicht für die Wiederaufnahme)
+
+### 6d. Aufgaben-Kästchen (abhaken und speichern)
+Markdown kennt **Kästchen** als GFM-Aufgabenlisten (`- [ ]` offen, `- [x]` erledigt). **Eingabefelder** gibt es in Markdown nicht (nur als eingebettetes HTML, das die Content-Security-Policy blockiert); dafür ist nichts vorgesehen.
+- Ein Klick auf ein Kästchen schaltet es um und **schreibt die Änderung in die Markdown-Datei**: in der Quellzeile wird nur das Zeichen in den Klammern getauscht (`[ ]` ↔ `[x]`), alles andere bleibt Byte für Byte unverändert (Zeilenenden, Kodierung, BOM eingeschlossen)
+- Jedes Kästchen kennt seine Quellzeile (`data-line`); die Seite meldet Zeile, Zielzustand und die Änderungszeit der Datei beim Rendern. Hat sich die Datei seither geändert oder steht in der Zeile kein Kästchen mehr, wird nichts geschrieben und neu geladen („bitte noch einmal klicken“)
+- Geschrieben wird atomar (Temp-Datei `.mdv-*.tmp` im selben Ordner, dann umbenennen); danach lädt der Live-Reload die Seite mit erhaltener Scroll-Position neu
+- Schreibgeschützte Dateien: Kästchen bleiben gesperrt, mit Hinweis. In der Druckansicht, in der Hilfe und in Ordner-Übersichten sind sie nie klickbar
+- Das ist die **einzige** Schreibaktion des Viewers; Server und Seite bekommen dafür nur Zeile und Zielzustand, nie einen Pfad. Abschaltbar im Menü „Ansicht“ oder mit `"EditCheckboxes": false` in der `settings.json`
+- Je Liste erscheint „3 von 7 erledigt“. Der Tab **Aufgaben** der Seitenleiste listet alle offenen Kästchen im Baum (Datei, Zeile); Klick springt dorthin, das Kästchen in der Liste hakt in der Datei ab
+
+### 6e. Tabs, Verlauf, Export
+- **Tabs** (`Strg+T` neu, `Strg+Tab` / `Strg+Umschalt+Tab` wechseln, `Strg+W` schließt den Tab; Strg+Klick oder mittlere Maustaste auf einen Link öffnet ihn im neuen Tab). Je Tab eigener Verlauf; die Tableiste erscheint erst ab zwei Tabs
+- **Zuletzt geschlossen** (`Strg+Umschalt+T`): die letzten 15 geschlossenen Dokumente (auch beim Schließen des Fensters), gespeichert in der `settings.json`
+- **Überschriften-Sprung** (`Strg+G`): Überschrift im aktuellen Dokument eintippen, dorthin springen
+- **Lesezeichen mit Notiz:** `Strg+D` fragt eine optionale Notiz ab (an einer Stelle mit Lesezeichen: bearbeiten oder entfernen); die Notiz steht im Menü und auf der Startseite
+- **Verlaufsliste:** Rechtsklick auf Zurück/Vor zeigt die letzten 25 Seiten dieses Tabs, Klick springt dorthin
+- **Als HTML exportieren** (Menü „Datei“): eine eigenständige Datei aus der fertig gezeichneten Seite (Diagramme und Formeln eingebettet, Bilder als Daten, Stil eingebaut, ohne Skripte). Grenzen: Links auf andere Dokumente werden entfernt, die KaTeX-Schriften sind nicht enthalten (Formeln erscheinen dann in Ersatzschrift)
+- **Code-Blöcke:** Knöpfe „Nr.“ (Zeilennummern) und „Speichern“ (Datei mit passender Endung) neben „Kopieren“; **Bilder:** in der Großansicht blättern die Pfeiltasten durch die Bilder des Dokuments
+
+### 6f. Lesen und Navigation
+- **Vorlesen** (`r`, Knopf 🔊): die Sprachausgabe des Systems (WebView) liest die Markierung oder ab der Bildschirmposition vor, mit Pause und Tempo (0,6× bis 2×). Fehlt die Sprachausgabe, gibt es den Knopf nicht
+- **Textmarker:** Text auswählen, eine von drei Farben wählen; ein Klick auf eine Markierung entfernt sie. Die Markierungen stehen **nie** in der Markdown-Datei, sondern in einer Zusatzdatei je Dokument im Benutzerordner (`highlights/`), mit Textanker und Umgebung, damit sie nach kleinen Änderungen wiederfindbar bleiben. Das Menü „Markierungen“ listet sie und springt dorthin
+- **Vorschau-Karte:** Über einer Fußnote zeigt eine Karte den Fußnotentext, über einem Link auf ein Dokument dessen Titel und ersten Absatz (höchstens 40 Vorschauen je Seite)
+- **Gliederung am Rand** (`o`, Knopf ☰, Menü „Ansicht“): schmales Inhaltsverzeichnis, das beim Scrollen die aktuelle Überschrift hervorhebt; erst ab 1100 px Fensterbreite
+- **Zuletzt geändert:** Tab der Seitenleiste mit den Dokumenten des Baums nach Änderungszeit
+- **Dokumentgraph** (Menü „Ansicht“): die Dokumente des Baums als Netz mit ihren Links (auch Wiki-Links); Klick öffnet, Mausrad zoomt, Ziehen verschiebt. Die Graph-Ansicht ist ein Verlaufseintrag
+- **Verwaiste Dokumente:** im Tab „Links“ die Markdown-Dateien des Projektordners, auf die nichts verweist (README/index ausgenommen)
+- **Ordner beobachten:** Neue, gelöschte oder umbenannte Markdown-Dateien in den Ordnern des Baums (höchstens 30 Ordner) aktualisieren Baum, Links, Aufgaben und Schnellwahl von selbst
+
+### 6g. Darstellung
+- **Eigenes Stylesheet:** `viewer.css` im Benutzerordner (für alle) und/oder im Ordner des Dokuments überschreibt Schrift, Farben und Breite. Es gilt nur in der normalen Ansicht, nicht im Druck. Es wird vom eigenen Server ausgeliefert, die Content-Security-Policy bleibt unverändert
+- **Schrift:** Menü „Ansicht“: Schriftart (Standard, Serif, Sans, Mono) und Grundgröße (14 bis 22 px)
+- **Sepia-Theme** für langes Lesen; der Knopf „Hell/Dunkel“ wechselt Hell → Dunkel → Sepia, das Menü „Ansicht“ wählt direkt. Der Druck bleibt immer weiß
+- **Tabellen:** Spalten per Klick sortieren (Zahlen und Text), „CSV kopieren“ (Trennzeichen Semikolon), fester Kopf bei hohen Tabellen
+
+### 6h. Außen herum
+- **Linux-Verknüpfung:** Wo kein RPM installiert ist, bietet die Startseite an, im Benutzerordner einen Desktop-Eintrag samt `.md`-Zuordnung anzulegen und wieder zu entfernen (`xdg-mime`)
+- **Befehlszeile:** `MarkDownViewer --print datei.md --pdf aus.pdf [--tree]` erzeugt ein PDF ohne sichtbares Fenster und beendet sich. Rückgabewert 0 = Erfolg, 1 = Datei fehlt, 2 = Zeitüberschreitung (90 s), 3 = Fehler beim PDF. Unter Linux (WebKitGTK) liefert die WebView kein PDF ohne Drucker („Drucker nicht gefunden“, Rückgabewert 3); gedacht für Windows (WebView2)
+
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)
 - Live-Reload bei externer Änderung der angezeigten Datei (auch atomares Speichern), Scroll-Position bleibt erhalten
@@ -88,18 +134,23 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 ## Sicherheit
 - Server bindet nur an `127.0.0.1`; Zugriff nur mit zufälligem Token im Pfad; Host-Header wird geprüft
 - Seiten haben eine strikte Content-Security-Policy: Skripte nur per Nonce (nur eigene), `connect-src 'none'`, keine Frames/Objekte/Formulare. Skripte, Event-Handler oder `fetch` aus Markdown-HTML werden dadurch blockiert – eine fremde `.md` kann keine lokalen Dateien lesen oder versenden
-- SVG/HTML-Dateien werden mit `sandbox`-CSP ausgeliefert; ausschließlich lesender Zugriff
+- SVG/HTML-Dateien werden mit `sandbox`-CSP ausgeliefert; ausschließlich lesender Zugriff; einzige Ausnahmen: Kästchen abhaken (6d) und die Zusatzdateien im Benutzerordner (Einstellungen, Textmarker)
 - Fremde Server-URLs werden nie an den Browser weitergereicht
 
 ## Drittanbieter
 - Die Lizenzhinweise stehen in `THIRD-PARTY-NOTICES.md` (und `third-party/`) und liegen jedem Release-Paket bei. Der eigene Code bleibt bewusst ohne Lizenz.
 - Eingebettete JavaScript-Bibliotheken liegen unverändert im Repo (`src/MarkDownViewer.Core/web/`), die Pipeline baut nur daraus und lädt nichts nach. Aktualisierungen: feste Version, Prüfsumme gegen die Registry, Test gegen die Beispiel-Diagramme.
 
+## Geplant (noch nicht umgesetzt)
+- Was noch von Hand auf Windows zu prüfen bleibt, steht in „Qualität“
+
 ## Nicht-Ziele
-- Lizenz, Editieren, macOS, Cloud-Sync, Plugins, Code-Signierung der Programme (Windows SmartScreen warnt beim ersten Start)
+- Docker-/Container-Image (verworfen), Lizenz, freies Editieren von Text (der Viewer ändert höchstens Kästchen, siehe 6d), macOS, Cloud-Sync, Plugins, Code-Signierung der Programme (Windows SmartScreen warnt beim ersten Start)
 
 ## Qualität
-- 20 automatische Tests (Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit)
+- 61 automatische Tests (Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
+- Die Seite (Tasten, Kästchen, Markierung, Tabellen, Graph, Export) wird mit einem Headless-Browser geprüft, das Zusammenspiel mit der App über den Testkanal (Kästchen schreiben die Datei, Tabs, Graph, Hilfe). Menüs, Dialoge und Fenster werden von Hand geprüft
+- Auf Windows noch nicht geprüft: Menü über der WebView, Tableiste, Verknüpfung, PDF per Befehlszeile (die Pipeline versucht es im Release-Lauf, ohne ihn zu blockieren)
 - Die Debug-Variante der App besitzt einen Testkanal (`MDV_CMD_FILE`) für automatisierte UI-Tests; er ist im Release-Build nicht enthalten
 
 ## Pipeline und Release
@@ -107,6 +158,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - **Release** bei Tag `v*`: Tests, `dotnet publish` self-contained je Plattform, Pakete
   - `markdown-viewer-win-x64.zip`
   - `markdown-viewer-linux-x64.tar.gz`
+  - `markdown-viewer-<Version>-1.x86_64.rpm` (Fedora): eigener Job im Container `fedora:latest`, packt den Linux-Build nach `/opt/markdown-viewer`, mit Starter `markdown-viewer`, Desktop-Datei (öffnet Markdown), Symbol; benötigt `webkit2gtk4.1` und `gtk3` (`packaging/`)
   - `SHA256SUMS.txt`, automatisch generierte Release-Notes
 - Manueller Lauf (`workflow_dispatch`) baut nur die Artefakte, ohne Release
-- Das erste Release (`v1.0.0`) wird erst auf Freigabe erstellt
+- Veröffentlicht wird nur auf Freigabe

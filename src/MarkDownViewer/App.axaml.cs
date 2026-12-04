@@ -11,7 +11,7 @@ public class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow(desktop.Args?.FirstOrDefault());
+            desktop.MainWindow = new MainWindow(Cli.Active ? null : desktop.Args?.FirstOrDefault(a => !a.StartsWith("--")));
         base.OnFrameworkInitializationCompleted();
     }
 }

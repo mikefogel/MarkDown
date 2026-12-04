@@ -22,11 +22,13 @@ Fertige Pakete gibt es unter **[Releases](../../releases)** – ohne Anmeldung:
 |---|---|
 | Windows x64 | `markdown-viewer-win-x64.zip` – entpacken, `MarkDownViewer.exe` starten |
 | Linux x64 | `markdown-viewer-linux-x64.tar.gz` – entpacken, `./MarkDownViewer` starten |
+| Fedora x64 | `markdown-viewer-<Version>-1.x86_64.rpm` – `sudo dnf install ./markdown-viewer-*.rpm`, danach im Anwendungsmenü oder als `markdown-viewer` |
 
 Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 
 - **Windows:** WebView2-Runtime (in Windows 11 enthalten, sonst bei Microsoft kostenlos erhältlich)
-- **Linux:** WebKitGTK 4.1 und GTK 3 (Fedora: `webkit2gtk4.1`, Debian/Ubuntu: `libwebkit2gtk-4.1-0`)
+- **Linux:** WebKitGTK 4.1 und GTK 3 (Fedora: `webkit2gtk4.1`, Debian/Ubuntu: `libwebkit2gtk-4.1-0`); das **RPM** zieht beides selbst nach, und wo es nicht installiert ist, trägt der Viewer sich auf Wunsch als Standard für `.md` ein
+- Die Bildschirmfotos zeigen den Dokumentbereich; die Fensterleisten (Menü, Seitenleiste) sind darauf nicht abgebildet
 - Die Programme sind nicht signiert – Windows SmartScreen warnt beim ersten Start.
 
 ## Bedienung
@@ -40,7 +42,11 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 | Suchen | `Strg+F`, `Enter` / `F3` = nächster Treffer, `Shift` = rückwärts. Mit Haken **Baum** in allen verlinkten Dokumenten |
 | Drucken | Button **Drucken** oder `Strg+P` |
 | Zoom | `Strg +` / `Strg −` / `Strg 0` |
-| Tastatur | `Rücktaste` = zurück, `←` / `→` = vorheriges / nächstes Kapitel (wie das Feld am Seitenende), `Pos1` / `Ende` = ganz nach oben / unten |
+| Hilfe | `F1` oder Menü **Hilfe** – die eingebaute Hilfe mit allen Funktionen und Tasten |
+| Tastatur | `Rücktaste` zurück · `←` / `→` vorheriges / nächstes Kapitel (wie das Feld am Seitenende) · `Pos1`/`g` oben · `Ende`/`G` unten · `j`/`k` scrollen · `n`/`p` nächste/vorherige Überschrift · `/` suchen |
+| Tabs | `Strg+T` neu · `Strg+Tab` wechseln · `Strg+W` schließen · `Strg+Umschalt+T` wieder öffnen · Strg+Klick auf einen Link: neuer Tab |
+| Seitenleiste, Lesezeichen, Fokus | `Strg+B` Seitenleiste · `Strg+D` Lesezeichen (mit Notiz) · `Strg+G` Überschrift · `o` Gliederung am Rand · `r` Vorlesen · `F11` Fokusmodus (Vollbild nur mit Text, `Esc` beendet) |
+| Schnellwahl | `Strg+K` |
 | Theme | Button **Hell/Dunkel** |
 
 ## Funktionen
@@ -68,12 +74,43 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 - **Windows:** Verknüpfung mit `.md` per Knopf; ein Doppelklick öffnet die Datei im schon laufenden Fenster
 - **Ordner öffnen:** Ordner auf das Fenster ziehen, dann erscheint eine Übersicht aller Markdown-Dateien als Baum
 - **Schnellwahl** mit `Strg+K` (Dokumente und Überschriften), umschaltbare **Lesebreite**, **PDF direkt speichern**
+- **Kästchen abhaken:** Aufgabenlisten (`- [ ]`) lassen sich anklicken, der Haken wird **in die Markdown-Datei geschrieben** (abschaltbar). Tab **Aufgaben** mit allen offenen Kästchen im Baum
+- **Tabs** (`Strg+T`, Strg+Klick auf Links), zuletzt geschlossene Dokumente (`Strg+Umschalt+T`), Verlaufsliste (Rechtsklick auf Zurück), Sprung zu Überschriften (`Strg+G`)
+- **Textmarker** in drei Farben (stehen nie in der Markdown-Datei), Lesezeichen mit Notiz, **Vorlesen** (`r`)
+- **Vorschau** beim Überfahren von Links und Fußnoten, **Gliederung am Rand** (`o`), **Dokumentgraph**, verwaiste und zuletzt geänderte Dokumente
+- **Sepia-Theme**, Schriftart und -größe, eigenes Stylesheet (`viewer.css`)
+- Tabellen **sortieren** und als CSV kopieren, Code mit **Zeilennummern** und **Speichern**, Bildergalerie mit Pfeiltasten
+- **Als HTML exportieren**, **PDF per Befehlszeile** (`--print datei.md --pdf aus.pdf`, für Windows), Baum aktualisiert sich bei neuen Dateien
 - **Update-Hinweis** für neue Versionen (nur ein Knopf, du lädst selbst; abschaltbar mit `"CheckUpdates": false` in der `settings.json`)
 - **Kapitel-Navigation** am Seitenende (Vorheriges · Übergeordnet · Nächstes), **mehrere Fenster** (`Strg+N`), Zoom wird je Dokument gemerkt
 - Druck mit Kopfzeile (Titel, Datum) und Seitenzahlen (unter Windows)
+- **Lesezeichen** (`Strg+D`) merken eine Stelle mit Titel und Überschrift; Menü **Lesezeichen** und Startseite führen zurück. Beim erneuten Öffnen einer Datei springt der Viewer an die **zuletzt gelesene Stelle**
+- **Tastatursteuerung**, **Fokusmodus** (`F11`), **Hilfe** (`F1`, eingebaut als Markdown-Dokument)
 - **Schließen** (`Strg+W`) zurück zur Startseite; sonst öffnet der nächste Start die zuletzt offene Datei wieder
 - Links auf Ordner öffnen deren `README.md`/`index.md`; Bilder lassen sich per Klick vergrößern
 - Gliederung der aktuellen Datei in der Seitenleiste
+
+### Aufgaben, Tabellen, Markierungen
+
+<p align="center">
+<img src="docs/screenshots/07-aufgaben-tabellen-markierung.png" alt="Kästchen, sortierbare Tabelle, Textmarker, Zeilennummern und Gliederung am Rand" width="780">
+</p>
+
+Kästchen anklicken schreibt den Haken in die Datei. Tabellen sortieren sich per Klick auf die Spaltenüberschrift, Text lässt sich markieren, Code bekommt Zeilennummern. Rechts die **Gliederung am Rand**.
+
+### Sepia, Vorschau und Dokumentgraph
+
+<p align="center">
+<img src="docs/screenshots/08-sepia-vorschau.png" alt="Sepia-Theme mit Vorschau-Karte über einem Link" width="780">
+</p>
+
+Das **Sepia**-Theme schont beim langen Lesen die Augen; über einem Link erscheint eine **Vorschau** des Ziels.
+
+<p align="center">
+<img src="docs/screenshots/09-dokumentgraph.png" alt="Dokumentgraph" width="780">
+</p>
+
+Der **Dokumentgraph** zeigt alle Dokumente des Baums als Netz; ein Klick auf einen Knoten öffnet das Dokument.
 
 ### Hell und Dunkel
 
@@ -82,6 +119,10 @@ Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei
 </p>
 
 Mermaid und Code-Highlighting passen sich dem Theme an. Die Wahl wird gemerkt.
+
+<p align="center">
+<img src="docs/screenshots/10-dunkel-rand-gliederung.png" alt="Dunkles Theme mit Gliederung am Rand" width="780">
+</p>
 
 ### Suche im ganzen Baum
 
@@ -122,13 +163,14 @@ Der Quellcode liegt in `src/`, die Beispiel-Dokumentation für Tests und Screens
 
 ```
 src/MarkDownViewer.Core   Engine: Markdig, lokaler Server, Baum, Verlauf, Suche (ohne UI)
-src/MarkDownViewer        Avalonia-Oberfläche
+src/MarkDownViewer        Avalonia-Oberfläche (Assets/hilfe.md = eingebaute Hilfe)
+packaging/                RPM-Spezifikation und Desktop-Datei für Fedora
 tests/                    xUnit-Tests
 ```
 
 Gebaut wird **ausschließlich über GitHub Actions**:
 
 - `CI` – Build und Tests bei jedem Push (Ubuntu + Windows)
-- `Release` – bei einem Tag `v*` entstehen die Pakete für Windows und Linux samt Prüfsummen als GitHub-Release; manuell gestartet baut der Workflow nur die Artefakte
+- `Release` – bei einem Tag `v*` entstehen die Pakete für Windows und Linux, ein **RPM für Fedora** (gebaut in einem Fedora-Container) samt Prüfsummen als GitHub-Release; manuell gestartet baut der Workflow nur die Artefakte
 
 Zum Ausprobieren der Beispiele: `samples/index.md` auf das Fenster ziehen.

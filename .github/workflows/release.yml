@@ -1,6 +1,7 @@
 name: Release
 # Gebaut wird ausschließlich hier in der Pipeline.
 #  - Tag "v*" (z. B. v1.0.0)  -> baut Windows + Linux und veröffentlicht ein GitHub-Release
+#    (dazu ein RPM für Fedora)
 #  - Manuell (workflow_dispatch) -> baut nur die Pakete als Artefakte, ohne Release
 on:
   push:
@@ -41,6 +42,16 @@ jobs:
           -p:Version=${{ env.VERSION }} -p:DebugType=none -p:DebugSymbols=false
           -o publish/MarkDownViewer
 
+      - name: PDF per Befehlszeile ausprobieren (Windows, blockiert den Lauf nicht)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/MarkDownViewer/MarkDownViewer.exe -ArgumentList '--print','samples/index.md','--pdf','cli-test.pdf' -PassThru -Wait
+          Write-Host "Rückgabewert: $($p.ExitCode)"
+          if (-not (Test-Path cli-test.pdf) -or (Get-Item cli-test.pdf).Length -lt 1000) { throw 'Kein PDF erzeugt' }
+          Write-Host "PDF erzeugt: $((Get-Item cli-test.pdf).Length) Bytes"
+
       - name: Paket erstellen (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -60,9 +71,36 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
+  # Fedora-Paket (RPM) aus dem Linux-Build, gebaut in einem Fedora-Container
+  rpm:
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: markdown-viewer-linux-x64
+          path: linux
+      - name: RPM bauen
+        run: |
+          dnf install -y rpm-build tar gzip
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0"; fi
+          mkdir -p pub && tar -xzf linux/markdown-viewer-linux-x64.tar.gz -C pub
+          rpmbuild -bb packaging/markdown-viewer.spec \
+            --define "pkgversion $V" --define "srcdir $PWD" --define "pubdir $PWD/pub" \
+            --define "_rpmdir $PWD/rpms" --define "_topdir $PWD/rpmtop"
+          mkdir -p artifacts && cp rpms/*/*.rpm artifacts/
+          ls -l artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markdown-viewer-rpm
+          path: artifacts/*.rpm
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, rpm]
     runs-on: ubuntu-latest
     permissions:
       contents: write

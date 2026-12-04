@@ -376,21 +376,65 @@ function exportDiagram(svgEl, fmt) {
 })();
 
 // ---------- Tastatur ----------
-// Rücktaste = zurück, ←/→ = Kapitel-Navigation (wie ein Klick auf das Feld), Pos1/Ende = oben/unten
+// Rücktaste = zurück, ←/→ = Kapitel-Navigation, Pos1/Ende, j/k, g/G, n/p (Überschriften), / = Suche.
+// Tastenkürzel mit Strg und F1/F11 gibt die Seite an die App weiter (das WebView behält sonst den Fokus).
+function sendAction(name) {
+  location.href = location.origin + '/' + location.pathname.split('/')[1] + '/act/' + name;
+}
+
+window.__nearestHeading = () => {
+  let best = '';
+  document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6').forEach((h) => {
+    if (h.getBoundingClientRect().top <= 40) {
+      const c = h.cloneNode(true);
+      c.querySelectorAll('a.anchor').forEach((a) => a.remove());
+      best = c.textContent.trim();
+    }
+  });
+  return best;
+};
+
+function jumpHeading(dir) {
+  const hs = [...document.querySelectorAll('.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6')]
+    .filter((h) => h.offsetParent !== null);
+  let target = null;
+  if (dir > 0) target = hs.find((h) => h.getBoundingClientRect().top > 10);
+  else for (const h of hs) { if (h.getBoundingClientRect().top < -10) target = h; }
+  if (target) window.scrollBy({ top: target.getBoundingClientRect().top - 8 });
+  else window.scrollTo({ top: dir > 0 ? document.documentElement.scrollHeight : 0 });
+}
+
+const CTRL_ACTIONS = { f: 'find', k: 'quick', p: 'print', w: 'close', n: 'newwindow', b: 'sidebar', d: 'bookmark', t: 'newtab', g: 'goto' };
+
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  if (e.defaultPrevented) return;
   if (document.getElementById('diagram-viewer') || document.getElementById('lightbox')) return;
   const t = e.target;
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-  if (e.key === 'Backspace') {
-    e.preventDefault();
-    location.href = location.origin + '/' + location.pathname.split('/')[1] + '/act/back';
-  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    const a = document.querySelector('.chapter-nav a.' + (e.key === 'ArrowLeft' ? 'prev' : 'next'));
-    if (a) { e.preventDefault(); a.click(); }
-  } else if (e.key === 'Home') {
-    e.preventDefault(); window.scrollTo({ top: 0 });
-  } else if (e.key === 'End') {
-    e.preventDefault(); window.scrollTo({ top: document.documentElement.scrollHeight });
+  const k = e.key;
+  if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && CTRL_ACTIONS[k.toLowerCase()]) {
+    e.preventDefault(); sendAction(CTRL_ACTIONS[k.toLowerCase()]); return;
   }
+  if (e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (e.shiftKey && k.toLowerCase() === 't') { e.preventDefault(); sendAction('reopen'); return; }
+    if (k === 'Tab') { e.preventDefault(); sendAction(e.shiftKey ? 'prevtab' : 'nexttab'); return; }
+  }
+  if (k === 'F1') { e.preventDefault(); sendAction('help'); return; }
+  if (k === 'F11') { e.preventDefault(); sendAction('fullscreen'); return; }
+  if (k === 'Escape' && document.documentElement.dataset.focus) { e.preventDefault(); sendAction('fullscreen'); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'Backspace') { e.preventDefault(); sendAction('back'); }
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+    const a = document.querySelector('.chapter-nav a.' + (k === 'ArrowLeft' ? 'prev' : 'next'));
+    if (a) { e.preventDefault(); a.click(); }
+  }
+  else if (k === 'Home' || k === 'g') { e.preventDefault(); window.scrollTo({ top: 0 }); }
+  else if (k === 'End' || k === 'G') { e.preventDefault(); window.scrollTo({ top: document.documentElement.scrollHeight }); }
+  else if (k === 'j') { e.preventDefault(); window.scrollBy({ top: 90 }); }
+  else if (k === 'k') { e.preventDefault(); window.scrollBy({ top: -90 }); }
+  else if (k === 'n') { e.preventDefault(); jumpHeading(1); }
+  else if (k === 'p') { e.preventDefault(); jumpHeading(-1); }
+  else if (k === '/') { e.preventDefault(); sendAction('find'); }
+  else if (k === 'o') { e.preventDefault(); if (window.__toggleRail) window.__toggleRail(); }
+  else if (k === 'r') { e.preventDefault(); if (window.__readAloud) window.__readAloud(); }
 });

@@ -5,10 +5,27 @@
         Title="MarkDown Viewer" Icon="avares://MarkDownViewer/Assets/icon.png" Width="1240" Height="820" MinWidth="720" MinHeight="420"
         DragDrop.AllowDrop="True">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
+    <Menu x:Name="MenuBar" DockPanel.Dock="Top">
+      <MenuItem x:Name="FileMenu" Header="_Datei" />
+      <MenuItem x:Name="ViewMenu" Header="_Ansicht" />
+      <MenuItem x:Name="BookmarkMenu" Header="_Lesezeichen" />
+      <MenuItem x:Name="HighlightMenu" Header="_Markierungen" />
+      <MenuItem Header="_Hilfe">
+        <MenuItem Header="Hilfe und Funktionen" InputGesture="F1" Click="OnHelp" />
+        <MenuItem Header="Tastenkürzel" Click="OnHelpKeys" />
+        <MenuItem Header="Info" Click="OnHelpInfo" />
+      </MenuItem>
+    </Menu>
+    <Border x:Name="TabBar" DockPanel.Dock="Top" IsVisible="False" Padding="6,4,6,0" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="TabStrip" Orientation="Horizontal" Spacing="2" />
+      </ScrollViewer>
+    </Border>
+    <Border x:Name="Toolbar" DockPanel.Dock="Top" Padding="8,6" BorderThickness="0,0,0,1"
             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
       <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
-        <Button x:Name="BackButton" Grid.Column="0" Content="◀ Zurück" IsEnabled="False" Click="OnBack" ToolTip.Tip="Alt+←" />
+        <Button x:Name="BackButton" Grid.Column="0" Content="◀ Zurück" IsEnabled="False" Click="OnBack" ToolTip.Tip="Alt+← · Rücktaste · Rechtsklick: Verlauf" />
         <Button x:Name="ForwardButton" Grid.Column="1" Content="Vor ▶" IsEnabled="False" Click="OnForward" ToolTip.Tip="Alt+→" />
         <Button x:Name="SidebarButton" Grid.Column="2" Content="☰" Click="OnToggleSidebar" ToolTip.Tip="Seitenleiste" />
         <DockPanel Grid.Column="3" Margin="8,0">
@@ -22,15 +39,18 @@
         <CheckBox x:Name="TreeSearchBox" Grid.Column="8" Content="Baum" ToolTip.Tip="Im gesamten Baum suchen" />
         <Button Grid.Column="9" Content="A−" Click="OnZoomOut" ToolTip.Tip="Verkleinern (Strg+−)" />
         <Button Grid.Column="10" Content="A+" Click="OnZoomIn" ToolTip.Tip="Vergrößern (Strg++)" />
-        <Button Grid.Column="11" Content="Hell/Dunkel" Click="OnToggleTheme" />
+        <Button Grid.Column="11" Content="Hell/Dunkel" Click="OnToggleTheme" ToolTip.Tip="Hell → Dunkel → Sepia" />
         <ToggleButton x:Name="WideButton" Grid.Column="12" Content="↔" Click="OnToggleWide" ToolTip.Tip="Breite Lesespalte (volle Fensterbreite)" />
         <Button Grid.Column="13" Content="⧉" Click="OnNewWindow" ToolTip.Tip="Neues Fenster (Strg+N)" />
         <Button x:Name="CloseButton" Grid.Column="14" Content="✕ Schließen" IsEnabled="False" Click="OnCloseDocument" ToolTip.Tip="Dokument schließen, zurück zur Startseite (Strg+W)" />
         <Button Grid.Column="15" Content="Drucken" Classes="accent" Click="OnPrint" ToolTip.Tip="Strg+P" />
       </Grid>
     </Border>
-    <Grid x:Name="BodyGrid" ColumnDefinitions="300,Auto,*">
+    <Grid x:Name="BodyGrid" ColumnDefinitions="340,Auto,*">
       <TabControl x:Name="Sidebar" Grid.Column="0" FontSize="13">
+        <TabControl.Styles>
+          <Style Selector="TabItem"><Setter Property="Padding" Value="7,4" /><Setter Property="FontSize" Value="12" /></Style>
+        </TabControl.Styles>
         <TabItem Header="Gliederung" FontSize="13">
           <TreeView x:Name="OutlineTree" SelectionChanged="OnOutlineSelected" />
         </TabItem>
@@ -45,12 +65,26 @@
           </DockPanel>
         </TabItem>
         <TabItem x:Name="LinksTab" Header="Links" FontSize="13">
-          <Grid RowDefinitions="Auto,*,Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto,*,Auto,*">
             <TextBlock x:Name="BrokenHeader" Grid.Row="0" Margin="8,8,8,4" FontWeight="SemiBold" Text="Defekte Links im Baum" />
             <ListBox x:Name="BrokenList" Grid.Row="1" SelectionChanged="OnBrokenSelected" />
             <TextBlock x:Name="BackHeader" Grid.Row="2" Margin="8,10,8,4" FontWeight="SemiBold" Text="Verlinkt von" />
             <ListBox x:Name="BackList" Grid.Row="3" SelectionChanged="OnBackSelected" />
+            <TextBlock x:Name="OrphanHeader" Grid.Row="4" Margin="8,10,8,4" FontWeight="SemiBold" Text="Verwaiste Dokumente" />
+            <ListBox x:Name="OrphanList" Grid.Row="5" SelectionChanged="OnOrphanSelected" />
           </Grid>
+        </TabItem>
+        <TabItem x:Name="TasksTab" Header="Aufgaben" FontSize="13">
+          <DockPanel>
+            <TextBlock x:Name="TasksHeader" DockPanel.Dock="Top" Margin="8,8,8,4" FontWeight="SemiBold" Text="Offene Aufgaben" />
+            <ListBox x:Name="TasksList" SelectionChanged="OnTaskSelected" />
+          </DockPanel>
+        </TabItem>
+        <TabItem x:Name="ChangedTab" Header="Geändert" FontSize="13">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Margin="8,8,8,4" FontWeight="SemiBold" Text="Zuletzt geändert" />
+            <ListBox x:Name="ChangedList" SelectionChanged="OnChangedSelected" />
+          </DockPanel>
         </TabItem>
       </TabControl>
       <GridSplitter x:Name="Splitter" Grid.Column="1" Width="5" />
@@ -65,6 +99,17 @@
             </Border>
             <TextBlock x:Name="RecentLabel" Text="Zuletzt geöffnet" FontWeight="SemiBold" Margin="0,12,0,0" />
             <ListBox x:Name="RecentList" MaxHeight="220" SelectionChanged="OnRecentSelected" />
+            <TextBlock x:Name="BookmarkLabel" Text="Lesezeichen" FontWeight="SemiBold" Margin="0,12,0,0" IsVisible="False" />
+            <ListBox x:Name="BookmarkList" MaxHeight="160" IsVisible="False" SelectionChanged="OnBookmarkListSelected" />
+            <TextBlock Text="Hilfe: F1" Opacity="0.6" HorizontalAlignment="Center" Margin="0,10,0,0" />
+            <StackPanel x:Name="LinuxBox" IsVisible="False" Spacing="6" Margin="0,18,0,0">
+              <TextBlock Text="Linux: .md-Dateien mit dem Viewer öffnen" FontWeight="SemiBold" />
+              <TextBlock x:Name="LinuxStatus" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="LinuxRegisterButton" Content="Als Standard für .md eintragen" Click="OnLinuxRegister" />
+                <Button x:Name="LinuxUnregisterButton" Content="Eintrag entfernen" Click="OnLinuxUnregister" IsVisible="False" />
+              </StackPanel>
+            </StackPanel>
             <StackPanel x:Name="WindowsBox" IsVisible="False" Spacing="6" Margin="0,18,0,0">
               <TextBlock Text="Windows: .md-Dateien per Doppelklick öffnen" FontWeight="SemiBold" />
               <TextBlock x:Name="WindowsStatus" TextWrapping="Wrap" Opacity="0.75" FontSize="12" />

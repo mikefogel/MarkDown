@@ -7,8 +7,9 @@ Klicke auf einen Link, um tiefer zu gehen – mit **Zurück** (`Alt+←`) kommst
 
 1. [Grundlagen](kapitel/grundlagen.md) – Text, Tabellen, Code und Aufgabenlisten
 2. [Diagramme](kapitel/diagramme.md) – Mermaid, SVG und Formeln
-3. [Ein defekter Link](kapitel/gibt-es-nicht.md) wird rot markiert
-4. Externe Links öffnen im Browser: [Avalonia](https://avaloniaui.net)
+3. [Aufgaben, Tabellen und Code](kapitel/aufgaben.md) – abhaken, sortieren, markieren
+4. [Ein defekter Link](kapitel/gibt-es-nicht.md) wird rot markiert
+5. Externe Links öffnen im Browser: [Avalonia](https://avaloniaui.net)
 
 ![Logo](images/logo.svg)
 

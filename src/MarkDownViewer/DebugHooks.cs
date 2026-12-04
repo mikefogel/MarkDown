@@ -27,6 +27,10 @@ public partial class MainWindow
                 {
                     case "js": File.AppendAllText(file + ".out", "js: " + await Web.InvokeScript(arg) + "\n"); break;
                     case "back": await GoAsync(true); break;
+                    case "graph": await ShowGraphAsync(); break;
+                    case "help": await OpenHelpAsync(arg.Length > 0 ? arg : null); break;
+                    case "theme2": await SetThemeAsync(arg); break;
+                    case "act": await HandlePageActionAsync(arg); break;
                     case "fwd": await GoAsync(false); break;
                     case "theme": OnToggleTheme(null, new()); break;
                     case "open": await OpenFileAsync(arg); break;

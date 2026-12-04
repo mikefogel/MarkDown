@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MarkDown Viewer
+Comment=Markdown-Dokumentationen mit Links, Mermaid und Formeln lesen
+Exec=markdown-viewer %f
+Icon=markdown-viewer
+Terminal=false
+Categories=Office;Viewer;Documentation;
+MimeType=text/markdown;text/x-markdown;

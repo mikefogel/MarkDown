@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,7 +14,9 @@ namespace MarkDownViewer;
 public partial class MainWindow : Window
 {
     private readonly MarkdownEngine _engine = new();
-    private readonly NavigationHistory _history = new();
+    private readonly List<DocTab> _tabs = [new DocTab()];
+    private DocTab _tab = null!;
+    private NavigationHistory _history => _tab.History;
     private readonly AppSettings _settings = AppSettings.Shared;
     private static bool s_resumeDone;
     private readonly string? _startupPath;
@@ -41,11 +44,20 @@ public partial class MainWindow : Window
     public MainWindow(string? startupPath)
     {
         InitializeComponent();
+        _tab = _tabs[0];
         _startupPath = startupPath;
+        if (Cli.Active)
+        {
+            Opacity = 0; ShowInTaskbar = false; ShowActivated = false;
+            WindowStartupLocation = WindowStartupLocation.Manual; Position = new PixelPoint(-5000, -5000);
+        }
         s_windows.Add(this);
         s_active = this;
         Activated += (_, _) => s_active = this;
         InitWindowsIntegration();
+        InitLinuxIntegration();
+        BuildMenus();
+        InitHistoryMenus();
         WideButton.IsChecked = _settings.Wide;
 
         _theme = _settings.Theme ?? (ActualThemeVariant == ThemeVariant.Dark ? "dark" : "light");
@@ -61,14 +73,19 @@ public partial class MainWindow : Window
         Web.NewWindowRequested += OnNewWindowRequested;
 
         RefreshRecent();
+        var posTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        posTimer.Tick += async (_, _) => { await CaptureScrollAsync(); if (_positionsDirty) { _positionsDirty = false; _settings.Save(); } };
+        posTimer.Start();
         Opened += async (_, _) =>
         {
             _server = await LocalServer.StartAsync(_engine);
+            ApplyViewSettings();
             StartDebugHooks();
+            if (Cli.Active) { await RunCliAsync(); return; }
             if (_startupPath is not null && (File.Exists(_startupPath) || Directory.Exists(_startupPath)))
-                await OpenFileAsync(_startupPath, remember: true);
-            else if (!s_resumeDone && _settings.ResumeFile is { } resume && (File.Exists(resume) || Directory.Exists(resume)))
-                await OpenFileAsync(resume); // zuletzt offene Datei wieder aufnehmen (nur im ersten Fenster)
+                await OpenFileAsync(_startupPath, remember: true, restore: true);
+            else if (!s_resumeDone && !Cli.Active && _settings.ResumeFile is { } resume && (File.Exists(resume) || Directory.Exists(resume)))
+                await OpenFileAsync(resume, restore: true); // zuletzt offene Datei wieder aufnehmen (nur im ersten Fenster)
             s_resumeDone = true;
             _ = CheckForUpdateAsync();
         };
@@ -76,12 +93,15 @@ public partial class MainWindow : Window
         {
             s_windows.Remove(this);
             if (s_active == this) s_active = s_windows.LastOrDefault();
-            if (_history.Current is { Mode: ViewMode.Normal } c)
+            foreach (var t in _tabs)
+                if (t.History.Current is { Mode: ViewMode.Normal } tc && (t != _tab || !IsHelp(tc.Path))) PushClosed(tc.Path);
+            if (_history.Current is { Mode: ViewMode.Normal } c && !IsHelp(c.Path))
             {
                 _settings.ResumeFile = _folderOfIndex.TryGetValue(c.Path, out var resumeFolder) ? resumeFolder : c.Path;
                 _settings.Save();
             }
             _watcher?.Dispose();
+            foreach (var w in _dirWatchers) w.Dispose();
             if (_server is not null) await _server.DisposeAsync();
         };
     }
@@ -169,14 +189,15 @@ public partial class MainWindow : Window
     // ---------- Öffnen & Navigation ----------
 
     /// <param name="remember">true nur für Dateien, die der Anwender selbst öffnet (Drag &amp; Drop, Startargument, Liste) – nicht für Links, Baum oder Suche.</param>
-    private async Task OpenFileAsync(string path, string? fragment = null, bool remember = false)
+    private async Task OpenFileAsync(string path, string? fragment = null, bool remember = false, bool restore = false)
     {
         path = Path.GetFullPath(path);
         if (Directory.Exists(path)) { await OpenFolderAsync(path, remember); return; }
         if (!File.Exists(path)) return;
         if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
         if (remember) { _settings.AddRecent(path); RefreshRecent(); }
-        await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment));
+        var y = restore && fragment is null && _settings.Positions.TryGetValue(path, out var saved) ? saved : 0;
+        await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment, y));
     }
 
     private async Task NavigateToAsync(HistoryEntry entry)
@@ -248,9 +269,12 @@ public partial class MainWindow : Window
         {
             ViewMode.PrintSingle => "   —   Druckansicht",
             ViewMode.PrintTree => "   —   Druckansicht (ganzer Baum)",
+            ViewMode.Graph => "   —   Dokumentgraph",
             _ => ""
         });
-        Title = (_folderOfIndex.TryGetValue(entry.Path, out var folderTitle) ? FolderIndex.Title(folderTitle) : Path.GetFileName(entry.Path)) + " – MarkDown Viewer";
+        _tab.Title = IsHelp(entry.Path) ? "Hilfe" : _folderOfIndex.TryGetValue(entry.Path, out var folderTitle) ? FolderIndex.Title(folderTitle) : Path.GetFileNameWithoutExtension(entry.Path);
+        Title = _tab.Title + " – MarkDown Viewer";
+        RebuildTabs();
         BackButton.IsEnabled = _history.CanGoBack;
         ForwardButton.IsEnabled = _history.CanGoForward;
 
@@ -271,9 +295,22 @@ public partial class MainWindow : Window
 
     private void CloseDocument()
     {
+        if (_history.Current is { Mode: ViewMode.Normal } closing) PushClosed(closing.Path);
+        _history.Clear();
+        _tab.Title = "Neuer Tab";
+        ShowStart();
+        RebuildTabs();
+        if (_tabs.All(t => t.History.Current is null)) { _settings.ResumeFile = null; _settings.Save(); }
+        RefreshRecent();
+    }
+
+    /// <summary>Zeigt die Startseite (leerer Tab) und räumt die Seitenleiste.</summary>
+    private void ShowStart()
+    {
         _watcher?.Dispose();
         _watcher = null;
-        _history.Clear();
+        foreach (var w in _dirWatchers) w.Dispose();
+        _dirWatchers.Clear();
         _treeDocs = [];
         _allowedUrl = null;
         _sidebarRefresh++;
@@ -282,10 +319,16 @@ public partial class MainWindow : Window
         SearchResults.ItemsSource = null;
         TreeSearchStatus.Text = "";
         _linksRefresh++;
+        _tasksRefresh++;
         BrokenList.ItemsSource = null;
         BackList.ItemsSource = null;
+        OrphanList.ItemsSource = null;
+        TasksList.ItemsSource = null;
+        ChangedList.ItemsSource = null;
+        TasksTab.Header = "Aufgaben";
         BrokenHeader.Text = "Defekte Links im Baum";
         BackHeader.Text = "Verlinkt von";
+        OrphanHeader.Text = "Verwaiste Dokumente";
         LinksTab.Header = "Links";
         Web.IsVisible = false;
         StartScreen.IsVisible = true;
@@ -293,8 +336,6 @@ public partial class MainWindow : Window
         BackButton.IsEnabled = ForwardButton.IsEnabled = false;
         PathText.Text = "";
         Title = "MarkDown Viewer";
-        _settings.ResumeFile = null;
-        _settings.Save();
         RefreshRecent();
     }
 
@@ -305,7 +346,10 @@ public partial class MainWindow : Window
         {
             var raw = await Web.InvokeScript("String(window.scrollY)");
             if (double.TryParse(raw?.Trim('"'), NumberStyles.Float, CultureInfo.InvariantCulture, out var y))
+            {
                 _history.UpdateScroll(y);
+                RememberPosition(_history.Current!.Path, y);
+            }
         }
         catch { /* Seite evtl. noch nicht geladen */ }
     }
@@ -330,11 +374,12 @@ public partial class MainWindow : Window
         {
             var cur = _history.Current;
             // Anker im selben Dokument oder Neuladen: im Seitenkontext belassen
-            if (cur is not null && cur.Mode == mode &&
+            if (!LocalServer.WantsNewTab(uri) && cur is not null && cur.Mode == mode &&
                 string.Equals(cur.Path, path, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                 return;
             e.Cancel = true;
-            Dispatcher.UIThread.Post(async () => await RouteLocalAsync(path, fragment));
+            var newTab = LocalServer.WantsNewTab(uri);
+            Dispatcher.UIThread.Post(async () => await RouteLocalAsync(path, fragment, newTab));
             return;
         }
 
@@ -364,8 +409,22 @@ public partial class MainWindow : Window
 
     private async Task HandlePageActionAsync(string action)
     {
-        if (action == "back") { await GoAsync(true); return; }
-        if (action != "export") return;
+        switch (action)
+        {
+            case "back": await GoAsync(true); return;
+            case "find": SearchBox.Focus(); SearchBox.SelectAll(); return;
+            case "quick": await QuickOpenAsync(); return;
+            case "print": await PrintAsync(); return;
+            case "close": await CloseTabAsync(_tab); return;
+            case "newwindow": OpenNewWindow(); return;
+            case "sidebar": OnToggleSidebar(null, new RoutedEventArgs()); return;
+            case "bookmark": await ToggleBookmarkWithNoteAsync(); return;
+            case "help": await OpenHelpAsync(); return;
+            case "fullscreen": await ToggleFocusModeAsync(); return;
+            default:
+                if (action != "export") { await HandleMoreActionAsync(action); return; }
+                break;
+        }
         try
         {
             var raw = await Web.InvokeScript("window.__export ? JSON.stringify(window.__export) : ''");
@@ -425,9 +484,11 @@ public partial class MainWindow : Window
             await using var fs = File.Create(target);
             await pdf.CopyToAsync(fs);
             ShowStatus($"PDF gespeichert: {target}");
+            if (Cli.Active) Environment.Exit(0);
         }
         catch (Exception ex)
         {
+            if (Cli.Active) { Console.Error.WriteLine("PDF-Fehler: " + ex.Message); Environment.Exit(3); }
             ShowStatus("PDF-Export hier nicht möglich (" + ex.Message + "). Bitte „Drucken“ wählen und im Systemdialog als PDF speichern.");
         }
     }
@@ -463,17 +524,18 @@ public partial class MainWindow : Window
             ExternalOpener.Open(uri.AbsoluteUri);
     }
 
-    private async Task RouteLocalAsync(string path, string? fragment)
+    private async Task RouteLocalAsync(string path, string? fragment, bool newTab = false)
     {
         if (Directory.Exists(path)) { ExternalOpener.Open(path); return; }
         if (!File.Exists(path)) return;
-        if (LinkResolver.IsMarkdown(path)) await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment));
+        if (LinkResolver.IsMarkdown(path)) { if (newTab) await OpenInNewTabAsync(path, fragment); else await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment)); }
         else ExternalOpener.Open(path);
     }
 
     private async Task OnNavigationCompletedAsync()
     {
         await ApplyZoomAsync();
+        if (_focusMode) { try { await Web.InvokeScript("document.documentElement.dataset.focus='1'"); } catch { } }
         if (_pendingPrint || _pendingPdf)
         {
             var toPdf = _pendingPdf;
@@ -490,6 +552,7 @@ public partial class MainWindow : Window
             }
             if (toPdf) await SavePdfAsync(); else Web.ShowPrintUI();
         }
+        if (_pendingScript is not null) await RunPendingScriptAsync();
         if (_pendingFind is not null)
         {
             var q = _pendingFind;
@@ -507,7 +570,7 @@ public partial class MainWindow : Window
     {
         var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.Path.LocalPath;
         if (path is null) return;
-        await OpenFileAsync(path, remember: true); // Datei oder Ordner
+        await OpenFileAsync(path, remember: true, restore: true); // Datei oder Ordner
     }
 
     // ---------- Sidebar ----------
@@ -530,8 +593,13 @@ public partial class MainWindow : Window
             if (DocTree.Items.FirstOrDefault() is TreeViewItem rootItem) rootItem.IsExpanded = true;
         }
         finally { _filling = false; }
-        Title = info.Title + " – MarkDown Viewer";
+        if (!IsHelp(path) && !_folderOfIndex.ContainsKey(path)) _tab.Title = info.Title;
+        Title = _tab.Title + " – MarkDown Viewer";
+        RebuildTabs();
         _ = RefreshLinksAsync(path, _treeDocs);
+        _ = RefreshTasksAsync();
+        RefreshChanged();
+        RewatchFolders();
     }
 
     // ---------- Tab „Links“: defekte Links im Baum, Rückverweise ----------
@@ -577,6 +645,21 @@ public partial class MainWindow : Window
             ? "Nirgends verlinkt" + (back.Complete ? "" : " (Suche unvollständig)")
             : $"Verlinkt von {back.Links.Count} Dokument(en)" + (back.Complete ? "" : " (Suche unvollständig)");
         ToolTip.SetTip(BackHeader, "Suchbereich: " + back.Root);
+
+        OrphanHeader.Text = "Verwaiste Dokumente …";
+        (string Root, IReadOnlyList<BackLink> Orphans, bool Complete) orphans;
+        try { orphans = await Task.Run(() => BackLinks.FindOrphans(current, _engine)); } catch { return; }
+        if (token != _linksRefresh) return;
+        OrphanList.ItemsSource = orphans.Orphans.Select(l =>
+        {
+            var item = new ListBoxItem { Tag = l.Path, Content = new TextBlock { Text = l.Title + "\n" + Path.GetRelativePath(orphans.Root, l.Path).Replace('\\', '/'), FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap } };
+            ToolTip.SetTip(item, l.Path);
+            return item;
+        }).ToList();
+        OrphanHeader.Text = orphans.Orphans.Count == 0
+            ? "Keine verwaisten Dokumente" + (orphans.Complete ? "" : " (Suche unvollständig)")
+            : $"{orphans.Orphans.Count} verwaiste(s) Dokument(e): nichts verlinkt darauf" + (orphans.Complete ? "" : " (unvollständig)");
+        ToolTip.SetTip(OrphanHeader, "Suchbereich: " + orphans.Root + " (ohne README/index)");
     }
 
     private async void OnBrokenSelected(object? sender, SelectionChangedEventArgs e)
@@ -793,19 +876,11 @@ public partial class MainWindow : Window
     // ---------- Theme, Zoom, Live-Reload ----------
 
     private void ApplyAppTheme() =>
-        Application.Current!.RequestedThemeVariant = _theme == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        Application.Current!.RequestedThemeVariant = _theme == "dark" ? ThemeVariant.Dark : ThemeVariant.Light; // Sepia läuft auf dem hellen Grundthema
 
     private async void OnToggleTheme(object? sender, RoutedEventArgs e)
     {
-        _theme = _theme == "dark" ? "light" : "dark";
-        _settings.Theme = _theme;
-        _settings.Save();
-        ApplyAppTheme();
-        if (_history.Current is not null)
-        {
-            await CaptureScrollAsync();
-            Load(_history.Current);
-        }
+        await SetThemeAsync(_theme switch { "light" => "dark", "dark" => "sepia", _ => "light" });
     }
 
     private async void OnToggleWide(object? sender, RoutedEventArgs e)
@@ -881,6 +956,133 @@ public partial class MainWindow : Window
         });
     }
 
+    // ---------- Gemerkte Position, Lesezeichen, Fokusmodus, Hilfe ----------
+
+    private bool _positionsDirty;
+
+    private bool IsHelp(string path) => string.Equals(path, HelpPath, StringComparison.Ordinal);
+
+    /// <summary>Merkt, wo man in einem Dokument zuletzt war (nicht für Hilfe und Ordner-Übersichten).</summary>
+    private void RememberPosition(string path, double y)
+    {
+        if (IsHelp(path) || _folderOfIndex.ContainsKey(path)) return;
+        _settings.Positions.TryGetValue(path, out var old);
+        var had = _settings.Positions.ContainsKey(path);
+        if (y < 200) { if (had) { _settings.Positions.Remove(path); _positionsDirty = true; } return; }
+        if (had && Math.Abs(old - y) < 50) return;
+        if (_settings.Positions.Count > 300) _settings.Positions.Clear();
+        _settings.Positions[path] = Math.Round(y);
+        _positionsDirty = true;
+    }
+
+    private void RebuildBookmarks()
+    {
+        BookmarkMenu.Items.Clear();
+        var set = new MenuItem { Header = "Lesezeichen setzen / entfernen", InputGesture = new KeyGesture(Key.D, KeyModifiers.Control) };
+        set.Click += async (_, _) => await ToggleBookmarkWithNoteAsync();
+        BookmarkMenu.Items.Add(set);
+        if (_settings.Bookmarks.Count > 0)
+        {
+            BookmarkMenu.Items.Add(new Separator());
+            foreach (var b in _settings.Bookmarks.ToList())
+            {
+                var item = new MenuItem { Header = (b.Label + (b.Note.Length > 0 ? "  –  " + b.Note : "")).Replace("_", "__") };
+                item.Click += async (_, _) => await OpenBookmarkAsync(b);
+                BookmarkMenu.Items.Add(item);
+            }
+            BookmarkMenu.Items.Add(new Separator());
+            var clear = new MenuItem { Header = "Alle Lesezeichen entfernen" };
+            clear.Click += (_, _) => { _settings.Bookmarks.Clear(); _settings.Save(); RebuildBookmarks(); ShowStatus("Alle Lesezeichen entfernt"); };
+            BookmarkMenu.Items.Add(clear);
+        }
+        BookmarkList.ItemsSource = _settings.Bookmarks.Select(b => new ListBoxItem { Content = "🔖 " + b.Label + (b.Note.Length > 0 ? "\n      " + b.Note : ""), Tag = b }).ToList();
+        BookmarkLabel.IsVisible = BookmarkList.IsVisible = _settings.Bookmarks.Count > 0;
+    }
+
+    private async Task OpenBookmarkAsync(Bookmark b)
+    {
+        if (!File.Exists(b.Path)) { ShowStatus("Datei nicht gefunden: " + b.Path); return; }
+        await NavigateToAsync(new HistoryEntry(b.Path, ViewMode.Normal, null, b.ScrollY));
+    }
+
+    private async void OnBookmarkListSelected(object? sender, SelectionChangedEventArgs e)
+    {
+        if (BookmarkList.SelectedItem is ListBoxItem { Tag: Bookmark b })
+        {
+            BookmarkList.SelectedItem = null;
+            await OpenBookmarkAsync(b);
+        }
+    }
+
+    /// <summary>Strg+D: Lesezeichen an der aktuellen Stelle setzen – oder entfernen, wenn dort schon eines ist.</summary>
+    private async Task ToggleBookmarkAsync()
+    {
+        var cur = _history.Current;
+        if (cur is null || cur.Mode != ViewMode.Normal || !Web.IsVisible) return;
+        if (IsHelp(cur.Path) || _folderOfIndex.ContainsKey(cur.Path)) { ShowStatus("Für die Hilfe und Ordner-Übersichten gibt es keine Lesezeichen."); return; }
+        await CaptureScrollAsync();
+        var y = _history.Current!.ScrollY;
+        var existing = _settings.Bookmarks.FirstOrDefault(b => LinkResolver.PathComparer.Equals(b.Path, cur.Path) && Math.Abs(b.ScrollY - y) < 300);
+        if (existing is not null)
+        {
+            _settings.Bookmarks.Remove(existing);
+            ShowStatus("Lesezeichen entfernt: " + existing.Label);
+        }
+        else
+        {
+            var heading = "";
+            try { heading = UnwrapScriptResult(await Web.InvokeScript("window.__nearestHeading ? window.__nearestHeading() : ''")) ?? ""; } catch { }
+            var title = _engine.GetTitle(cur.Path);
+            var label = string.IsNullOrWhiteSpace(heading) || heading == title ? title : title + " › " + heading;
+            if (_settings.Bookmarks.Count >= 100) _settings.Bookmarks.RemoveAt(0);
+            _settings.Bookmarks.Add(new Bookmark { Path = cur.Path, Label = label, ScrollY = Math.Round(y) });
+            ShowStatus("Lesezeichen gesetzt: " + label);
+        }
+        _settings.Save();
+        RebuildBookmarks();
+    }
+
+    private bool _focusMode;
+    private bool _sidebarWasVisible;
+
+    /// <summary>F11: Vollbild ohne Leisten und Seitenleiste, nur der Text. F11 oder Esc beendet den Modus.</summary>
+    private async Task ToggleFocusModeAsync()
+    {
+        _focusMode = !_focusMode;
+        if (_focusMode)
+        {
+            _sidebarWasVisible = Sidebar.IsVisible;
+            if (_sidebarWasVisible) OnToggleSidebar(null, new RoutedEventArgs());
+        }
+        else if (_sidebarWasVisible && !Sidebar.IsVisible) OnToggleSidebar(null, new RoutedEventArgs());
+        MenuBar.IsVisible = Toolbar.IsVisible = !_focusMode;
+        WindowState = _focusMode ? WindowState.FullScreen : WindowState.Normal;
+        try { await Web.InvokeScript(_focusMode ? "document.documentElement.dataset.focus='1'" : "delete document.documentElement.dataset.focus"); } catch { }
+    }
+
+    private static string HelpPath => Path.Combine(Path.GetTempPath(), "MarkDownViewer", "hilfe.md");
+
+    /// <summary>Öffnet die eingebaute Hilfe (ein Markdown-Dokument, im Viewer selbst dargestellt).</summary>
+    private async Task OpenHelpAsync(string? fragment = null)
+    {
+        try
+        {
+            using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("hilfe.md")
+                ?? throw new FileNotFoundException("Hilfe nicht im Programm enthalten");
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var v = typeof(MainWindow).Assembly.GetName().Version ?? new Version(1, 0, 0);
+            var text = reader.ReadToEnd().Replace("{{VERSION}}", $"{v.Major}.{v.Minor}.{v.Build}");
+            Directory.CreateDirectory(Path.GetDirectoryName(HelpPath)!);
+            File.WriteAllText(HelpPath, text, new UTF8Encoding(false));
+        }
+        catch (Exception ex) { ShowStatus("Hilfe konnte nicht geöffnet werden: " + ex.Message); return; }
+        await NavigateToAsync(new HistoryEntry(HelpPath, ViewMode.Normal, fragment));
+    }
+
+    private async void OnHelp(object? sender, RoutedEventArgs e) => await OpenHelpAsync();
+    private async void OnHelpKeys(object? sender, RoutedEventArgs e) => await OpenHelpAsync("tastatur");
+    private async void OnHelpInfo(object? sender, RoutedEventArgs e) => await OpenHelpAsync("info");
+
     // ---------- Tastatur / Maus / Start ----------
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -890,7 +1092,11 @@ public partial class MainWindow : Window
         if (alt && e.Key == Key.Left) { e.Handled = true; await GoAsync(true); }
         else if (alt && e.Key == Key.Right) { e.Handled = true; await GoAsync(false); }
         else if (ctrl && e.Key == Key.N) { e.Handled = true; OpenNewWindow(); }
-        else if (ctrl && e.Key == Key.W) { e.Handled = true; CloseDocument(); }
+        else if (ctrl && e.Key == Key.W) { e.Handled = true; await CloseTabAsync(_tab); }
+        else if (ctrl && e.Key == Key.T && e.KeyModifiers.HasFlag(KeyModifiers.Shift)) { e.Handled = true; await ReopenClosedAsync(); }
+        else if (ctrl && e.Key == Key.T) { e.Handled = true; await NewTabAsync(); }
+        else if (ctrl && e.Key == Key.Tab) { e.Handled = true; await CycleTabAsync(e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1); }
+        else if (ctrl && e.Key == Key.G) { e.Handled = true; await GotoHeadingAsync(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (e.Key == Key.Escape && SearchBox.IsFocused) { e.Handled = true; SearchBox.Text = ""; }
         else if (ctrl && e.Key == Key.K) { e.Handled = true; await QuickOpenAsync(); }
@@ -898,6 +1104,11 @@ public partial class MainWindow : Window
         else if (ctrl && (e.Key is Key.OemPlus or Key.Add)) { e.Handled = true; await SetZoomAsync(_zoom + 0.1); }
         else if (ctrl && (e.Key is Key.OemMinus or Key.Subtract)) { e.Handled = true; await SetZoomAsync(_zoom - 0.1); }
         else if (ctrl && (e.Key is Key.D0 or Key.NumPad0)) { e.Handled = true; await SetZoomAsync(1.0); }
+        else if (ctrl && e.Key == Key.B) { e.Handled = true; OnToggleSidebar(null, new RoutedEventArgs()); }
+        else if (ctrl && e.Key == Key.D) { e.Handled = true; await ToggleBookmarkWithNoteAsync(); }
+        else if (e.Key == Key.F1) { e.Handled = true; await OpenHelpAsync(); }
+        else if (e.Key == Key.F11) { e.Handled = true; await ToggleFocusModeAsync(); }
+        else if (e.Key == Key.Escape && _focusMode) { e.Handled = true; await ToggleFocusModeAsync(); }
         else if (e.Key == Key.F3) { e.Handled = true; await SearchAsync(e.KeyModifiers.HasFlag(KeyModifiers.Shift)); }
     }
 
@@ -920,7 +1131,7 @@ public partial class MainWindow : Window
         if (RecentList.SelectedItem is ListBoxItem { Tag: string path })
         {
             RecentList.SelectedItem = null;
-            await OpenFileAsync(path, remember: true);
+            await OpenFileAsync(path, remember: true, restore: true);
         }
     }
 }

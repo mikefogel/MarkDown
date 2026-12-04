@@ -18,6 +18,19 @@ public sealed class AppSettings
     /// <summary>Beim Start (höchstens alle 12 Stunden) bei GitHub nach einer neueren Version fragen. In settings.json auf false setzen zum Abschalten.</summary>
     public bool CheckUpdates { get; set; } = true;
     public DateTime LastUpdateCheck { get; set; }
+    /// <summary>Zuletzt gelesene Scroll-Position je Dokument (nur wenn nennenswert unterhalb des Anfangs).</summary>
+    public Dictionary<string, double> Positions { get; set; } = [];
+    public List<Bookmark> Bookmarks { get; set; } = [];
+    /// <summary>Kästchen in Aufgabenlisten per Klick abhaken und in die Datei schreiben.</summary>
+    public bool EditCheckboxes { get; set; } = true;
+    /// <summary>Gliederung am Rand des Dokuments.</summary>
+    public bool Rail { get; set; }
+    /// <summary>CSS-Schriftfamilie des Dokuments (null = Standard).</summary>
+    public string? FontFamily { get; set; }
+    /// <summary>Grundschriftgröße in px (0 = Standard).</summary>
+    public int FontSize { get; set; }
+    /// <summary>Zuletzt geschlossene Dokumente (neueste zuletzt).</summary>
+    public List<string> Closed { get; set; } = [];
     public List<string> Recent { get; set; } = [];
 
     /// <summary>Eine gemeinsame Instanz für alle Fenster, damit sie sich nicht gegenseitig überschreiben.</summary>
@@ -46,4 +59,13 @@ public sealed class AppSettings
         }
         catch { /* Einstellungen sind optional */ }
     }
+}
+
+/// <summary>Lesezeichen: Dokument, Beschriftung (Titel › Abschnitt) und Scroll-Position.</summary>
+public sealed class Bookmark
+{
+    public string Path { get; set; } = "";
+    public string Label { get; set; } = "";
+    public double ScrollY { get; set; }
+    public string Note { get; set; } = "";
 }
