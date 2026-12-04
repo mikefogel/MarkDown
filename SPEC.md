@@ -49,6 +49,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Tastatur im Dokument: `Rücktaste` = zurück, `←`/`→` = Kapitel-Navigation (Klick auf das Feld Vorheriges/Nächstes, falls vorhanden), `Pos1`/`Ende` = Anfang/Ende (nicht in Eingabefeldern oder bei geöffnetem Diagramm/Bild)
 
 ### 4. Seitenleiste
+- Breite 370 px; die sechs Reiter (Gliederung, Baum, Suche, Links, Aufgaben, Geändert) müssen in **einer** Zeile Platz haben (Prüfung per Fensterfoto)
 - Tab „Gliederung“: Überschriften der aktuellen Datei, Klick springt dorthin
 - Tab „Baum“: Dokumentenbaum **immer ab der aktuell angezeigten Datei** (Links nach unten); die Wurzel ist nicht fest und kann mitten im Dokumentenbaum liegen. Breitensuche: jedes Dokument erscheint einmal unter dem flachsten Dokument, das es verlinkt; Zyklen und Rück-Links erzeugen keine Dubletten
 - Tab „Suche“: Ergebnisliste der Baumsuche
@@ -150,6 +151,7 @@ Markdown kennt **Kästchen** als GFM-Aufgabenlisten (`- [ ]` offen, `- [x]` erle
 ## Qualität
 - 61 automatische Tests (Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
 - Die Seite (Tasten, Kästchen, Markierung, Tabellen, Graph, Export) wird mit einem Headless-Browser geprüft, das Zusammenspiel mit der App über den Testkanal (Kästchen schreiben die Datei, Tabs, Graph, Hilfe). Menüs, Dialoge und Fenster werden von Hand geprüft
+- Fensterfotos (README) entstehen aus dem echten Debug-Fenster (KDE: `spectacle`); jede UI-Änderung bekommt neue Fotos
 - Auf Windows noch nicht geprüft: Menü über der WebView, Tableiste, Verknüpfung, PDF per Befehlszeile (die Pipeline versucht es im Release-Lauf, ohne ihn zu blockieren)
 - Die Debug-Variante der App besitzt einen Testkanal (`MDV_CMD_FILE`) für automatisierte UI-Tests; er ist im Release-Build nicht enthalten
 

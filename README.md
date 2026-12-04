@@ -9,7 +9,7 @@ und druckt auf Wunsch den kompletten Dokumentenbaum.
 </p>
 
 <p align="center">
-<img src="docs/screenshots/01-baum-und-dokument.png" alt="MarkDown Viewer mit Dokumentenbaum" width="860">
+<img src="docs/screenshots/11-fenster-baum.png" alt="MarkDown Viewer mit Menüleiste und Dokumentenbaum" width="860">
 </p>
 
 > Gebaut mit **.NET 10** und **Avalonia 12**. Läuft auf **Windows** und **Linux**. Rein für den privaten Gebrauch.
@@ -28,7 +28,6 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 
 - **Windows:** WebView2-Runtime (in Windows 11 enthalten, sonst bei Microsoft kostenlos erhältlich)
 - **Linux:** WebKitGTK 4.1 und GTK 3 (Fedora: `webkit2gtk4.1`, Debian/Ubuntu: `libwebkit2gtk-4.1-0`); das **RPM** zieht beides selbst nach, und wo es nicht installiert ist, trägt der Viewer sich auf Wunsch als Standard für `.md` ein
-- Die Bildschirmfotos zeigen den Dokumentbereich; die Fensterleisten (Menü, Seitenleiste) sind darauf nicht abgebildet
 - Die Programme sind nicht signiert – Windows SmartScreen warnt beim ersten Start.
 
 ## Bedienung
@@ -56,6 +55,26 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 Von einer `index.md` in ein Kapitel und weiter in ein Unterkapitel. Mit **Zurück** geht es Schritt für Schritt wieder nach oben – genau an die Stelle, an der man weggeklickt hat. Anker (`#abschnitt`) funktionieren innerhalb und zwischen Dateien. Defekte Links werden rot durchgestrichen.
 
 Der **Baum**-Tab zeigt die Dokumentenstruktur **ab der aktuell angezeigten Datei**. Lädt man versehentlich eine Datei mitten im Baum, ist sie eben die neue Wurzel. Zyklen und „zurück zum Index“-Links machen keine Probleme.
+
+### Das Fenster: Menü, Tabs, Seitenleiste
+
+Oben die Menüleiste (**Datei, Ansicht, Lesezeichen, Markierungen, Hilfe**), darunter die Tabs. Die Seitenleiste hat sechs Reiter: Gliederung, Baum, Suche, Links (mit Warnung bei defekten Links und verwaisten Dokumenten), Aufgaben (alle offenen Kästchen im Baum) und Geändert (zuletzt geänderte Dokumente).
+
+<p align="center">
+<img src="docs/screenshots/12-fenster-tabs-aufgaben.png" alt="Zwei Tabs und der Reiter Aufgaben in der Seitenleiste" width="860">
+</p>
+
+<p align="center">
+<img src="docs/screenshots/13-fenster-dunkel.png" alt="Dunkles Theme mit zwei Tabs und Gliederung" width="860">
+</p>
+
+### Eingebaute Hilfe
+
+`F1` oder Menü **Hilfe** öffnet die Hilfe mit allen Funktionen und der kompletten Tastenbelegung – als eigener Tab, mit Gliederung links.
+
+<p align="center">
+<img src="docs/screenshots/14-fenster-hilfe.png" alt="Die eingebaute Hilfe" width="860">
+</p>
 
 ### Alles, was Markdown kann
 

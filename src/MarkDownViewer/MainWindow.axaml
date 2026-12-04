@@ -46,25 +46,25 @@
         <Button Grid.Column="15" Content="Drucken" Classes="accent" Click="OnPrint" ToolTip.Tip="Strg+P" />
       </Grid>
     </Border>
-    <Grid x:Name="BodyGrid" ColumnDefinitions="340,Auto,*">
+    <Grid x:Name="BodyGrid" ColumnDefinitions="370,Auto,*">
       <TabControl x:Name="Sidebar" Grid.Column="0" FontSize="13">
         <TabControl.Styles>
-          <Style Selector="TabItem"><Setter Property="Padding" Value="7,4" /><Setter Property="FontSize" Value="12" /></Style>
+          <Style Selector="TabItem"><Setter Property="Padding" Value="5,4" /><Setter Property="FontSize" Value="12" /></Style>
         </TabControl.Styles>
-        <TabItem Header="Gliederung" FontSize="13">
+        <TabItem Header="Gliederung">
           <TreeView x:Name="OutlineTree" SelectionChanged="OnOutlineSelected" />
         </TabItem>
-        <TabItem Header="Baum" FontSize="13">
+        <TabItem Header="Baum">
           <TreeView x:Name="DocTree" SelectionChanged="OnDocTreeSelected" />
         </TabItem>
-        <TabItem x:Name="SearchTab" Header="Suche" FontSize="13">
+        <TabItem x:Name="SearchTab" Header="Suche">
           <DockPanel>
             <TextBox x:Name="TreeQueryBox" DockPanel.Dock="Top" Margin="6" Watermark="Im ganzen Baum suchen (Enter)" KeyDown="OnTreeQueryKeyDown" />
             <TextBlock x:Name="TreeSearchStatus" DockPanel.Dock="Top" Margin="8,0,8,6" Opacity="0.7" FontSize="12" />
             <ListBox x:Name="SearchResults" SelectionChanged="OnSearchResultSelected" />
           </DockPanel>
         </TabItem>
-        <TabItem x:Name="LinksTab" Header="Links" FontSize="13">
+        <TabItem x:Name="LinksTab" Header="Links">
           <Grid RowDefinitions="Auto,*,Auto,*,Auto,*">
             <TextBlock x:Name="BrokenHeader" Grid.Row="0" Margin="8,8,8,4" FontWeight="SemiBold" Text="Defekte Links im Baum" />
             <ListBox x:Name="BrokenList" Grid.Row="1" SelectionChanged="OnBrokenSelected" />
@@ -74,13 +74,13 @@
             <ListBox x:Name="OrphanList" Grid.Row="5" SelectionChanged="OnOrphanSelected" />
           </Grid>
         </TabItem>
-        <TabItem x:Name="TasksTab" Header="Aufgaben" FontSize="13">
+        <TabItem x:Name="TasksTab" Header="Aufgaben">
           <DockPanel>
             <TextBlock x:Name="TasksHeader" DockPanel.Dock="Top" Margin="8,8,8,4" FontWeight="SemiBold" Text="Offene Aufgaben" />
             <ListBox x:Name="TasksList" SelectionChanged="OnTaskSelected" />
           </DockPanel>
         </TabItem>
-        <TabItem x:Name="ChangedTab" Header="Geändert" FontSize="13">
+        <TabItem x:Name="ChangedTab" Header="Geändert">
           <DockPanel>
             <TextBlock DockPanel.Dock="Top" Margin="8,8,8,4" FontWeight="SemiBold" Text="Zuletzt geändert" />
             <ListBox x:Name="ChangedList" SelectionChanged="OnChangedSelected" />
