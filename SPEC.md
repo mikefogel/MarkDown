@@ -46,6 +46,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Links auf Nicht-Markdown-Ziele (PDF, HTML, Bilder, sonstige Dateien) und externe URLs öffnen mit dem Standardprogramm des Systems
 - Fehlende Zieldateien werden als „defekter Link“ (rot, durchgestrichen) markiert
 - Tastatur: `Alt+←` / `Alt+→`, Maus-Zurück/Vor-Tasten
+- Tastatur im Dokument: `Rücktaste` = zurück, `←`/`→` = Kapitel-Navigation (Klick auf das Feld Vorheriges/Nächstes, falls vorhanden), `Pos1`/`Ende` = Anfang/Ende (nicht in Eingabefeldern oder bei geöffnetem Diagramm/Bild)
 
 ### 4. Seitenleiste
 - Tab „Gliederung“: Überschriften der aktuellen Datei, Klick springt dorthin

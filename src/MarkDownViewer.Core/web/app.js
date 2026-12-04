@@ -374,3 +374,23 @@ function exportDiagram(svgEl, fmt) {
   };
   window.__findClear = function () { clear(); return ''; };
 })();
+
+// ---------- Tastatur ----------
+// Rücktaste = zurück, ←/→ = Kapitel-Navigation (wie ein Klick auf das Feld), Pos1/Ende = oben/unten
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  if (document.getElementById('diagram-viewer') || document.getElementById('lightbox')) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    location.href = location.origin + '/' + location.pathname.split('/')[1] + '/act/back';
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    const a = document.querySelector('.chapter-nav a.' + (e.key === 'ArrowLeft' ? 'prev' : 'next'));
+    if (a) { e.preventDefault(); a.click(); }
+  } else if (e.key === 'Home') {
+    e.preventDefault(); window.scrollTo({ top: 0 });
+  } else if (e.key === 'End') {
+    e.preventDefault(); window.scrollTo({ top: document.documentElement.scrollHeight });
+  }
+});

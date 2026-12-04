@@ -364,6 +364,7 @@ public partial class MainWindow : Window
 
     private async Task HandlePageActionAsync(string action)
     {
+        if (action == "back") { await GoAsync(true); return; }
         if (action != "export") return;
         try
         {

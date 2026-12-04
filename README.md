@@ -40,6 +40,7 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 | Suchen | `Strg+F`, `Enter` / `F3` = nächster Treffer, `Shift` = rückwärts. Mit Haken **Baum** in allen verlinkten Dokumenten |
 | Drucken | Button **Drucken** oder `Strg+P` |
 | Zoom | `Strg +` / `Strg −` / `Strg 0` |
+| Tastatur | `Rücktaste` = zurück, `←` / `→` = vorheriges / nächstes Kapitel (wie das Feld am Seitenende), `Pos1` / `Ende` = ganz nach oben / unten |
 | Theme | Button **Hell/Dunkel** |
 
 ## Funktionen
