@@ -54,7 +54,8 @@ public static class FolderIndex
         sb.Append(files.Count).Append(files.Count == 1 ? " Markdown-Datei in `" : " Markdown-Dateien in `").Append(folder.Replace("`", "")).Append("`");
         if (truncated) sb.Append(" (nur die ersten ").Append(MaxFiles).Append(" angezeigt)");
         sb.Append("\n\n");
-        if (files.Count == 0) { sb.Append("*Keine Markdown-Dateien gefunden.*\n"); return sb.ToString(); }
+        var pdfs = EnumeratePdfs(folder).Take(MaxFiles).ToList();
+        if (files.Count == 0 && pdfs.Count == 0) { sb.Append("*Keine Markdown-Dateien gefunden.*\n"); return sb.ToString(); }
 
         foreach (var group in files.GroupBy(f => Path.GetDirectoryName(f)!))
         {
@@ -72,7 +73,42 @@ public static class FolderIndex
             }
             sb.Append('\n');
         }
+        if (pdfs.Count > 0)
+        {
+            sb.Append("## PDF-Dateien\n\n");
+            foreach (var f in pdfs)
+            {
+                var rel = Path.GetRelativePath(folder, f).Replace('\\', '/');
+                sb.Append("- [").Append(Esc(Path.GetFileNameWithoutExtension(f))).Append("](<").Append(new Uri(f).AbsoluteUri).Append(">) – `")
+                  .Append(rel.Replace("`", "")).Append("`\n");
+            }
+            sb.Append('\n');
+        }
         return sb.ToString();
+    }
+
+    /// <summary>PDF-Dateien des Ordners (rekursiv, gleiche Ausschlüsse wie bei Markdown), alphabetisch nach Pfad.</summary>
+    public static IEnumerable<string> EnumeratePdfs(string folder)
+    {
+        var queue = new Queue<string>();
+        queue.Enqueue(folder);
+        while (queue.Count > 0)
+        {
+            var d = queue.Dequeue();
+            string[] entries;
+            try { entries = Directory.GetFileSystemEntries(d); }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            foreach (var f in entries.Where(e => !Directory.Exists(e) && LinkResolver.IsPdf(e)).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
+                yield return Path.GetFullPath(f);
+            foreach (var sub in entries.Where(Directory.Exists).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
+            {
+                var n = Path.GetFileName(sub);
+                if (n.StartsWith('.') || n is "node_modules" or "bin" or "obj") continue;
+                try { if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue; } catch { continue; }
+                queue.Enqueue(sub);
+            }
+        }
     }
 
     /// <summary>Markdown-Dateien in Leseordnung: je Ordner zuerst index/README, dann alphabetisch; Unterordner danach.</summary>

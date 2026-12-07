@@ -139,7 +139,7 @@ public partial class MainWindow
 
     // ---------- Menüs ----------
 
-    private MenuItem _miSidebar = null!, _miRail = null!, _miWide = null!, _miEdit = null!;
+    private MenuItem _miSidebar = null!, _miRail = null!, _miWide = null!, _miEdit = null!, _miPdf = null!;
     private readonly List<(MenuItem Item, string Theme)> _miThemes = [];
     private readonly List<(MenuItem Item, string? Value)> _miFonts = [];
     private readonly List<(MenuItem Item, int Value)> _miSizes = [];
@@ -161,11 +161,16 @@ public partial class MainWindow
 
     private void BuildMenus()
     {
+        FileMenu.Items.Add(Item("Datei öffnen …", async () => await PickFileAsync(), "Ctrl+O"));
         FileMenu.Items.Add(Item("Neuer Tab", async () => await NewTabAsync(), "Ctrl+T"));
         FileMenu.Items.Add(Item("Neues Fenster", OpenNewWindow, "Ctrl+N"));
         FileMenu.Items.Add(Item("Zuletzt geschlossenes wieder öffnen", async () => await ReopenClosedAsync(), "Ctrl+Shift+T"));
         FileMenu.Items.Add(new Separator());
         FileMenu.Items.Add(Item("Als HTML exportieren …", async () => await ExportHtmlAsync()));
+        FileMenu.Items.Add(Item("PDF: Text exportieren (.txt) …", async () => await PdfScriptAsync("window.__exportText('txt')")));
+        FileMenu.Items.Add(Item("PDF: Text als Markdown exportieren …", async () => await PdfScriptAsync("window.__exportText('md')")));
+        FileMenu.Items.Add(Item("PDF: aktuelle Seite als PNG …", async () => await PdfScriptAsync("window.__exportPng()")));
+        FileMenu.Items.Add(Item("PDF: Kopie speichern (mit Formularwerten) …", async () => await PdfScriptAsync("window.__exportCopy()")));
         FileMenu.Items.Add(Item("Drucken …", async () => await PrintAsync(), "Ctrl+P"));
         FileMenu.Items.Add(new Separator());
         FileMenu.Items.Add(Item("Tab / Dokument schließen", async () => await CloseTabAsync(_tab), "Ctrl+W"));
@@ -205,6 +210,8 @@ public partial class MainWindow
         ViewMenu.Items.Add(new Separator());
         _miEdit = Check("Kästchen abhaken und speichern", async () => { _settings.EditCheckboxes = !_settings.EditCheckboxes; _settings.Save(); ApplyViewSettings(); await ReloadCurrentAsync(); });
         ViewMenu.Items.Add(_miEdit);
+        _miPdf = Check("PDFs im Viewer öffnen", () => { _settings.PdfInViewer = !_settings.PdfInViewer; _settings.Save(); });
+        ViewMenu.Items.Add(_miPdf);
         ViewMenu.Items.Add(Item("Eigenes Stylesheet (viewer.css) anzeigen", () => ShowStatus("Datei: " + UserCssPath + "   (oder viewer.css im Ordner des Dokuments)")));
 
         ViewMenu.SubmenuOpened += (_, _) => SyncViewMenu();
@@ -219,6 +226,7 @@ public partial class MainWindow
         _miRail.IsChecked = _settings.Rail;
         _miWide.IsChecked = _settings.Wide;
         _miEdit.IsChecked = _settings.EditCheckboxes;
+        _miPdf.IsChecked = _settings.PdfInViewer;
         foreach (var (m, t) in _miThemes) m.IsChecked = _theme == t;
         foreach (var (m, v) in _miFonts) m.IsChecked = _settings.FontFamily == v;
         foreach (var (m, v) in _miSizes) m.IsChecked = _settings.FontSize == v;
@@ -268,6 +276,7 @@ public partial class MainWindow
         {
             case "hl": await OnHighlightActionAsync(); break;
             case "goto": await GotoHeadingAsync(); break;
+            case "open": await PickFileAsync(); break;
             case "newtab": await NewTabAsync(); break;
             case "reopen": await ReopenClosedAsync(); break;
             case "nexttab": await CycleTabAsync(1); break;
@@ -305,6 +314,18 @@ public partial class MainWindow
             if (string.IsNullOrEmpty(json)) return;
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            if (root.TryGetProperty("pdf", out _))
+            {
+                switch (root.GetProperty("op").GetString())
+                {
+                    case "add":
+                        var mark = root.GetProperty("mark").Deserialize<PdfMark>();
+                        if (mark is not null) _server.View.PdfMarks.Upsert(cur.Path, mark with { Note = mark.Note ?? "", Quote = mark.Quote ?? "" });
+                        break;
+                    case "del": _server.View.PdfMarks.Remove(cur.Path, root.GetProperty("id").GetString() ?? ""); break;
+                }
+                return;
+            }
             switch (root.GetProperty("op").GetString())
             {
                 case "add":
@@ -346,6 +367,7 @@ public partial class MainWindow
 
     private async Task GotoHeadingAsync()
     {
+        if (IsPdfDoc) { try { await Web.InvokeScript("document.querySelector('.pageno')?.focus()"); } catch { } return; }
         if (_history.Current is not { Mode: ViewMode.Normal } cur || !Web.IsVisible) return;
         var heads = await Task.Run(() => QuickIndex.Build([cur.Path], _engine).Where(i => i.Kind == QuickKind.Heading)
             .Select(i => new QuickItem(QuickKind.Document, i.Path, i.Fragment, i.Title, i.Detail)).ToList());
@@ -609,6 +631,100 @@ public partial class MainWindow
     {
         try { LinuxIntegration.Unregister(); RefreshLinuxStatus(); }
         catch (Exception ex) { LinuxStatus.Text = "Entfernen fehlgeschlagen: " + ex.Message; }
+    }
+
+    // ---------- PDF ----------
+
+    private bool IsPdfDoc => _history.Current is { } c && LinkResolver.IsPdf(c.Path);
+
+    /// <summary>Datei-Dialog: Markdown- und PDF-Dateien.</summary>
+    private async Task PickFileAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = "Datei öffnen",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new Avalonia.Platform.Storage.FilePickerFileType("Markdown und PDF") { Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd", "*.pdf"] },
+                new Avalonia.Platform.Storage.FilePickerFileType("Markdown") { Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd"] },
+                new Avalonia.Platform.Storage.FilePickerFileType("PDF") { Patterns = ["*.pdf"] }
+            ]
+        });
+        var path = files.FirstOrDefault()?.Path.LocalPath;
+        if (path is not null) await OpenFileAsync(path, remember: true, restore: true);
+    }
+
+    private async Task PdfScriptAsync(string script)
+    {
+        if (!IsPdfDoc || !Web.IsVisible) { ShowStatus("Das geht nur bei einer geöffneten PDF."); return; }
+        try { await Web.InvokeScript(script); } catch { }
+    }
+
+    /// <summary>Gliederung (Lesezeichen) der PDF aus der Seite holen, sobald pdf.js sie gelesen hat.</summary>
+    private async Task RefreshPdfSidebarAsync(string path)
+    {
+        var token = ++_sidebarRefresh;
+        DocNode root;
+        try { root = await Task.Run(() => DocumentTree.Build(path, _engine)); }
+        catch { return; }
+        if (token != _sidebarRefresh) return;
+        _filling = true;
+        try
+        {
+            _treeDocs = [];
+            _treePdfs = [];
+            DocTree.ItemsSource = new[] { BuildTreeItem(root) };
+        }
+        finally { _filling = false; }
+        _tab.Title = root.Title;
+        Title = _tab.Title + " – MarkDown Viewer";
+        RebuildTabs();
+        _linksRefresh++; _tasksRefresh++;
+        BrokenList.ItemsSource = null; BackList.ItemsSource = null; OrphanList.ItemsSource = null; TasksList.ItemsSource = null; ChangedList.ItemsSource = null;
+        TasksTab.Header = "Aufgaben";
+        LinksTab.Header = "Links";
+
+        for (var i = 0; i < 80 && token == _sidebarRefresh; i++)
+        {
+            try
+            {
+                var json = UnwrapScriptResult(await Web.InvokeScript("window.__pdfInfo ? window.__pdfInfo() : ''"));
+                if (!string.IsNullOrEmpty(json))
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.GetProperty("ready").GetBoolean())
+                    {
+                        var items = doc.RootElement.GetProperty("outline").EnumerateArray()
+                            .Select(o => new OutlineItem(o.GetProperty("level").GetInt32(), o.GetProperty("text").GetString() ?? "", "pdf:" + o.GetProperty("id").GetInt32()))
+                            .ToList();
+                        if (token != _sidebarRefresh) return;
+                        _filling = true;
+                        try { OutlineTree.ItemsSource = BuildOutline(items); } finally { _filling = false; }
+                        return;
+                    }
+                }
+            }
+            catch { }
+            await Task.Delay(250);
+        }
+    }
+
+    /// <summary>Druckt die PDF: Seiten werden in der Seite als Bilder vorbereitet, dann öffnet sich der Druckdialog des Systems.</summary>
+    private async Task PrintPdfAsync()
+    {
+        try
+        {
+            await Web.InvokeScript("window.__preparePrint()");
+            for (var i = 0; i < 2400; i++)
+            {
+                var ready = await Web.InvokeScript("String(window.__printReady === true)");
+                if (ready?.Contains("true") == true) break;
+                await Task.Delay(250);
+            }
+            Web.ShowPrintUI();
+        }
+        catch (Exception ex) { ShowStatus("Drucken nicht möglich: " + ex.Message); }
     }
 
     // ---------- Befehlszeile: --print datei.md --pdf aus.pdf ----------

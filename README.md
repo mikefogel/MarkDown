@@ -4,7 +4,8 @@
 
 <p align="center">
 Ein schneller Markdown-Viewer für ganze Dokumentationen – folgt Links von Datei zu Datei,
-geht beliebig tief hinein und wieder zurück, zeigt Mermaid, SVG, Formeln und Bilder
+geht beliebig tief hinein und wieder zurück, zeigt Mermaid, SVG, Formeln und Bilder,
+öffnet auch **PDF-Dateien** (suchen, markieren, Notizen, Gliederung, Export)
 und druckt auf Wunsch den kompletten Dokumentenbaum.
 </p>
 
@@ -32,11 +33,11 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 
 ## Bedienung
 
-**Datei öffnen:** einfach eine `.md`-Datei auf das Fenster ziehen. Kein Menü nötig. (Auch per Kommandozeile: `MarkDownViewer datei.md`, oder „Öffnen mit“.)
+**Datei öffnen:** einfach eine `.md`- oder `.pdf`-Datei auf das Fenster ziehen. Kein Menü nötig. (Auch per **Datei → Datei öffnen …** `Strg+O`, per Kommandozeile `MarkDownViewer datei.md`, oder „Öffnen mit“.)
 
 | Aktion | Wie |
 |---|---|
-| Link folgen | Klick auf den Link – Markdown-Dateien öffnen im Viewer, alles andere (PDF, HTML, Bilder, URLs) mit dem Standardprogramm |
+| Link folgen | Klick auf den Link – Markdown- und PDF-Dateien (auch `datei.pdf#page=5`) öffnen im Viewer, alles andere (HTML, Bilder, URLs) mit dem Standardprogramm |
 | Zurück / Vor | Buttons, `Alt+←` / `Alt+→` oder Maus-Zurück/Vor-Taste |
 | Suchen | `Strg+F`, `Enter` / `F3` = nächster Treffer, `Shift` = rückwärts. Mit Haken **Baum** in allen verlinkten Dokumenten |
 | Drucken | Button **Drucken** oder `Strg+P` |
@@ -74,6 +75,26 @@ Oben die Menüleiste (**Datei, Ansicht, Lesezeichen, Markierungen, Hilfe**), dar
 
 <p align="center">
 <img src="docs/screenshots/14-fenster-hilfe.png" alt="Die eingebaute Hilfe" width="860">
+</p>
+
+### PDF-Dateien
+
+PDFs öffnen wie Markdown-Dokumente: im Tab, mit Zurück/Vor, Lesezeichen und gemerkter Leseposition – aus Drag & Drop, dem Datei-Dialog, der Befehlszeile oder per Link aus einem Markdown-Dokument (`[Anhang](anhang.pdf#page=3)`). Die PDF-Datei wird **nie verändert**.
+
+- **Anzeige** mit pdf.js: fortlaufendes Scrollen, markier- und kopierbarer Text, Links und Formularfelder der PDF, Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Doppelseiten, nebeneinander, Umbruch, Handwerkzeug, Miniaturen, Seitenzahl-Feld mit Seitenbeschriftungen. Hell, Dunkel und Sepia
+- **Gliederung** der PDF (ihre Lesezeichen) in der Seitenleiste; im **Baum** erscheinen PDFs als Blätter unter dem Markdown-Dokument, das sie verlinkt, auch in der Ordner-Übersicht
+- **Suche** in der PDF mit allen Treffern markiert; mit **Baum** über alle PDFs und Markdown-Dokumente des Baums (Trefferliste mit Seitenzahl)
+- **Markieren und Notizen:** vier Farben, Notiz je Markierung, Liste mit Sprung – gespeichert im Benutzerordner, nicht in der PDF
+- **Export:** Text als `.txt`/`.md`, aktuelle Seite als PNG, Kopie mit ausgefüllten Formularfeldern; **Drucken** in Originalgröße; **Eigenschaften** (Titel, Autor, Seiten, Größe …); **Passwort-Abfrage** für verschlüsselte PDFs
+- **Tasten:** `←`/`→` Seite, `g` Seitenzahl, `Pos1`/`Ende`, `t` Miniaturen, `m` Markierungen, `i` Eigenschaften, `r` Drehen – alle in der Hilfe (`F1`)
+- Nicht dabei: PDFs bearbeiten oder signieren, OCR; JavaScript in PDFs bleibt aus
+
+<p align="center">
+<img src="docs/screenshots/15-pdf-ansicht.png" alt="PDF-Ansicht mit Miniaturen, Markierung und Notiz" width="860">
+</p>
+
+<p align="center">
+<img src="docs/screenshots/16-pdf-dunkel.png" alt="PDF im dunklen Theme mit Liste der Markierungen" width="860">
 </p>
 
 ### Alles, was Markdown kann

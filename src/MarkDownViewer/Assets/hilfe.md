@@ -4,7 +4,7 @@ Der MarkDown Viewer zeigt Markdown-Dokumentationen aus mehreren verlinkten Datei
 
 ## Dateien öffnen
 
-- Eine `.md`-Datei oder einen **Ordner** auf das Fenster ziehen.
+- Eine `.md`- oder `.pdf`-Datei oder einen **Ordner** auf das Fenster ziehen, oder **Datei → Datei öffnen …** (`Strg+O`).
 - Per Kommandozeile: `MarkDownViewer datei.md`, oder „Öffnen mit“ im Dateimanager.
 - Auf der Startseite stehen die **zuletzt geöffneten** Dateien (nur solche, die du selbst geöffnet hast) und deine **Lesezeichen**.
 - Beim Wiederöffnen einer Datei springt der Viewer an die Stelle, an der du zuletzt gelesen hast.
@@ -44,7 +44,7 @@ Maus: Die Zurück- und Vor-Tasten der Maus gehen im Verlauf zurück und vor.
 
 ## Links und Navigation
 
-- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. Andere Ziele (PDF, Bilder, Webseiten) öffnen im Standardprogramm.
+- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. **PDF-Dateien** (auch `datei.pdf#page=5`) öffnen ebenfalls im Viewer (abschaltbar im Menü Ansicht → „PDFs im Viewer öffnen“). Andere Ziele (Bilder, Webseiten) öffnen im Standardprogramm.
 - Fehlende Ziele sind rot durchgestrichen.
 - Wiki-Links im Obsidian-Stil funktionieren: `[[Seite]]`, `[[Seite|Text]]`, `[[Seite#Abschnitt]]`, `![[Bild.png]]`.
 - Am Seitenende führen Felder zum vorherigen und nächsten Kapitel und zum übergeordneten Dokument.
@@ -87,6 +87,31 @@ Ein Klick auf eine Spaltenüberschrift sortiert die Tabelle, **CSV kopieren** ü
 ## Exportieren
 
 Im Menü **Datei**: **Als HTML exportieren** erzeugt eine einzelne Datei mit Bildern und Diagrammen. Über der Maus zeigt ein Link auf ein Dokument eine **Vorschau**, eine Fußnote ihren Text.
+
+## PDF-Dateien
+
+PDFs lassen sich wie Markdown-Dokumente öffnen: im Tab, mit Zurück/Vor, Lesezeichen und gemerkter Leseposition. Die PDF-Datei selbst wird **nie verändert**.
+
+- **Ansicht:** Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Seitenanordnung (untereinander, Doppelseiten, nebeneinander, Umbruch), Handwerkzeug, Seitenzahl-Feld. Hell, Dunkel und Sepia gelten auch für PDFs.
+- **Seitenleiste:** **Gliederung** zeigt die Lesezeichen der PDF; im **Baum** steht die PDF unter dem Markdown-Dokument, das sie verlinkt.
+- **Suchen:** das Suchfeld sucht in der PDF (alle Treffer markiert); mit Haken **Baum** auch in allen PDFs und Dokumenten des Baums (Treffer mit Seitenzahl).
+- **Markieren und Notizen:** Text markieren, Farbe wählen oder 📝 für eine Notiz. Ein Klick auf eine Markierung bearbeitet oder löscht sie. Die Liste steht links im Reiter **Markierungen** (`m`) und im Menü **Markierungen**. Gespeichert wird neben dem Programm, nicht in der PDF.
+- **Miniaturen:** `t` oder ☰ links oben.
+- **Eigenschaften:** `i` (Titel, Autor, Seiten, Größe …).
+- **Exportieren** (Knopf oben rechts oder Menü **Datei**): Text als `.txt` oder `.md`, aktuelle Seite als PNG, Kopie der PDF (mit ausgefüllten Formularfeldern).
+- **Verschlüsselte PDFs** fragen nach dem Passwort; es wird nicht gespeichert.
+- **Drucken:** `Strg+P` druckt die PDF in Originalgröße.
+
+| Taste | Wirkung (nur in PDFs) |
+|---|---|
+| `←` / `→` | Vorherige / nächste Seite |
+| `Bild↓` / `Bild↑`, `Leertaste` | Seitenweise scrollen |
+| `g` oder `Strg+G` | Seitenzahl eingeben |
+| `Pos1` / `Ende`, `G` | Erste / letzte Seite |
+| `j` / `k` | Ein Stück scrollen |
+| `r` / `Umschalt+r` | Drehen |
+| `t` / `m` / `i` / `h` | Miniaturen / Markierungen / Eigenschaften / Handwerkzeug |
+| `Strg +`/`−`/`0` | Zoom |
 
 ## Befehlszeile
 

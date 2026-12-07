@@ -33,6 +33,7 @@ public sealed class ViewSettings
     public int FontSize { get; set; }
     public string? UserCssPath { get; set; }
     public HighlightStore Highlights { get; set; } = new();
+    public PdfMarkStore PdfMarks { get; set; } = new();
 }
 
 public sealed record LinkRef(int Line, string Text, string Url, bool IsImage);
@@ -55,6 +56,7 @@ public sealed partial class MarkdownEngine
 
     public DocumentInfo Analyze(string path)
     {
+        if (LinkResolver.IsPdf(path)) return new DocumentInfo(PdfText.Title(path), []);
         var doc = Parse(path);
         var outline = new List<OutlineItem>();
         foreach (var h in doc.Descendants<HeadingBlock>())
@@ -75,14 +77,37 @@ public sealed partial class MarkdownEngine
 
     public string GetTitle(string path)
     {
+        if (LinkResolver.IsPdf(path)) return PdfText.Title(path);
         try { return Analyze(path).Title; }
         catch { return Path.GetFileNameWithoutExtension(path); }
+    }
+
+    /// <summary>Alle existierenden PDF-Dateien, auf die das Markdown-Dokument verlinkt (Reihenfolge, ohne Duplikate).</summary>
+    public IReadOnlyList<string> GetLinkedPdfFiles(string path)
+    {
+        var result = new List<string>();
+        if (LinkResolver.IsPdf(path)) return result;
+        var seen = new HashSet<string>(LinkResolver.PathComparer);
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            foreach (var link in Parse(path).Descendants<LinkInline>().Where(l => !l.IsImage))
+            {
+                var r = LinkResolver.Resolve(link.Url, dir);
+                if (r.Kind == LinkKind.LocalFile && r.Path is not null && LinkResolver.IsPdf(r.Path) && File.Exists(r.Path) && seen.Add(r.Path))
+                    result.Add(r.Path);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return result;
     }
 
     /// <summary>Alle existierenden Markdown-Dateien, auf die das Dokument verlinkt (Reihenfolge, ohne Duplikate).</summary>
     public IReadOnlyList<string> GetLinkedMarkdownFiles(string path)
     {
         var result = new List<string>();
+        if (LinkResolver.IsPdf(path)) return result;
         var seen = new HashSet<string>(LinkResolver.PathComparer) { Path.GetFullPath(path) };
         try
         {

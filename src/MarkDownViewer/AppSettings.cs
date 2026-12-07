@@ -25,6 +25,8 @@ public sealed class AppSettings
     public bool EditCheckboxes { get; set; } = true;
     /// <summary>Gliederung am Rand des Dokuments.</summary>
     public bool Rail { get; set; }
+    /// <summary>PDF-Links und -Dateien im Viewer öffnen (sonst im Standardprogramm).</summary>
+    public bool PdfInViewer { get; set; } = true;
     /// <summary>CSS-Schriftfamilie des Dokuments (null = Standard).</summary>
     public string? FontFamily { get; set; }
     /// <summary>Grundschriftgröße in px (0 = Standard).</summary>

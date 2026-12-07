@@ -45,6 +45,12 @@ public partial class MainWindow
                         File.AppendAllText(file + ".out",
                             $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title} text={PathText.Text} tree={_treeDocs.Count} update={(UpdateButton.IsVisible ? UpdateButton.Content : "-")}\n");
                         break;
+                    case "side":
+                    {
+                        string Heads(Avalonia.Controls.ItemsControl ic) => string.Join("|", ic.Items.OfType<Avalonia.Controls.TreeViewItem>().Select(t => t.Header + (t.Items.Count > 0 ? "[" + Heads(t) + "]" : "")));
+                        File.AppendAllText(file + ".out", $"side: outline=[{Heads(OutlineTree)}] tree=[{Heads(DocTree)}] tabs={string.Join(",", _tabs.Select(t => t.Title))} pdfs={_treePdfs.Count} md={_treeDocs.Count} results={SearchResults.Items.Count} searchstatus={TreeSearchStatus.Text} find={FindCount.Text}\n");
+                        break;
+                    }
                     case "printnow": _pendingPrint = true; await NavigateToAsync(new HistoryEntry(_history.Current!.Path, arg == "tree" ? ViewMode.PrintTree : ViewMode.PrintSingle)); break;
                     case "printdialog": _ = PrintAsync(); break;
                     case "zoom": await SetZoomAsync(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)); break;

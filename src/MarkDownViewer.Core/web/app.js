@@ -404,7 +404,7 @@ function jumpHeading(dir) {
   else window.scrollTo({ top: dir > 0 ? document.documentElement.scrollHeight : 0 });
 }
 
-const CTRL_ACTIONS = { f: 'find', k: 'quick', p: 'print', w: 'close', n: 'newwindow', b: 'sidebar', d: 'bookmark', t: 'newtab', g: 'goto' };
+const CTRL_ACTIONS = { f: 'find', k: 'quick', p: 'print', w: 'close', n: 'newwindow', b: 'sidebar', d: 'bookmark', t: 'newtab', g: 'goto', o: 'open' };
 
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented) return;

@@ -5,6 +5,8 @@ public sealed class DocNode
     public required string Path { get; init; }
     public required string Title { get; init; }
     public int Depth { get; init; }
+    /// <summary>PDF-Blatt: wird im Baum angezeigt, aber nicht als Markdown ausgewertet.</summary>
+    public bool IsPdf { get; init; }
     public List<DocNode> Children { get; } = [];
 }
 
@@ -26,6 +28,13 @@ public static class DocumentTree
         {
             var node = queue.Dequeue();
             if (node.Depth >= maxDepth) continue;
+            foreach (var pdf in engine.GetLinkedPdfFiles(node.Path))
+            {
+                if (count >= maxNodes) break;
+                if (!claimed.Add(pdf)) continue;
+                node.Children.Add(new DocNode { Path = pdf, Title = Path.GetFileName(pdf), Depth = node.Depth + 1, IsPdf = true });
+                count++;
+            }
             foreach (var child in engine.GetLinkedMarkdownFiles(node.Path))
             {
                 if (count >= maxNodes) break;
@@ -39,11 +48,20 @@ public static class DocumentTree
         return root;
     }
 
-    /// <summary>Alle Dokumente in Lesereihenfolge (Tiefendurchlauf des Baums), jedes genau einmal.</summary>
+    /// <summary>Alle Markdown-Dokumente in Lesereihenfolge (Tiefendurchlauf des Baums), jedes genau einmal. PDF-Blätter sind nicht enthalten (siehe <see cref="FlattenPdfs"/>).</summary>
     public static IReadOnlyList<DocNode> Flatten(DocNode root)
     {
         var list = new List<DocNode>();
-        void Walk(DocNode n) { list.Add(n); foreach (var c in n.Children) Walk(c); }
+        void Walk(DocNode n) { if (!n.IsPdf) list.Add(n); foreach (var c in n.Children) Walk(c); }
+        Walk(root);
+        return list;
+    }
+
+    /// <summary>Alle PDF-Blätter des Baums.</summary>
+    public static IReadOnlyList<DocNode> FlattenPdfs(DocNode root)
+    {
+        var list = new List<DocNode>();
+        void Walk(DocNode n) { if (n.IsPdf) list.Add(n); foreach (var c in n.Children) Walk(c); }
         Walk(root);
         return list;
     }

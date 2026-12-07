@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private string? _pendingFind;
     private bool _filling;
     private IReadOnlyList<DocNode> _treeDocs = [];
+    private IReadOnlyList<DocNode> _treePdfs = [];
     private FileSystemWatcher? _watcher;
     private CancellationTokenSource? _reloadCts;
     private int _sidebarRefresh;
@@ -194,7 +195,8 @@ public partial class MainWindow : Window
         path = Path.GetFullPath(path);
         if (Directory.Exists(path)) { await OpenFolderAsync(path, remember); return; }
         if (!File.Exists(path)) return;
-        if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
+        if (LinkResolver.IsPdf(path)) { if (!_settings.PdfInViewer) { ExternalOpener.Open(path); return; } }
+        else if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
         if (remember) { _settings.AddRecent(path); RefreshRecent(); }
         var y = restore && fragment is null && _settings.Positions.TryGetValue(path, out var saved) ? saved : 0;
         await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment, y));
@@ -312,6 +314,7 @@ public partial class MainWindow : Window
         foreach (var w in _dirWatchers) w.Dispose();
         _dirWatchers.Clear();
         _treeDocs = [];
+        _treePdfs = [];
         _allowedUrl = null;
         _sidebarRefresh++;
         OutlineTree.ItemsSource = null;
@@ -392,7 +395,7 @@ public partial class MainWindow : Window
             var frag = uri.Fragment.Length > 1 ? Uri.UnescapeDataString(uri.Fragment[1..]) : null;
             Dispatcher.UIThread.Post(async () =>
             {
-                if (LinkResolver.IsMarkdown(local) && File.Exists(local)) { _settings.AddRecent(Path.GetFullPath(local)); RefreshRecent(); }
+                if ((LinkResolver.IsMarkdown(local) || LinkResolver.IsPdf(local)) && File.Exists(local)) { _settings.AddRecent(Path.GetFullPath(local)); RefreshRecent(); }
                 await RouteLocalAsync(local, frag);
             });
         }
@@ -528,7 +531,7 @@ public partial class MainWindow : Window
     {
         if (Directory.Exists(path)) { ExternalOpener.Open(path); return; }
         if (!File.Exists(path)) return;
-        if (LinkResolver.IsMarkdown(path)) { if (newTab) await OpenInNewTabAsync(path, fragment); else await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment)); }
+        if (LinkResolver.IsMarkdown(path) || (LinkResolver.IsPdf(path) && _settings.PdfInViewer)) { if (newTab) await OpenInNewTabAsync(path, fragment); else await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment)); }
         else ExternalOpener.Open(path);
     }
 
@@ -577,6 +580,7 @@ public partial class MainWindow : Window
 
     private async Task RefreshSidebarAsync(string path)
     {
+        if (LinkResolver.IsPdf(path)) { await RefreshPdfSidebarAsync(path); return; }
         var token = ++_sidebarRefresh;
         DocumentInfo info;
         DocNode root;
@@ -589,6 +593,7 @@ public partial class MainWindow : Window
         {
             OutlineTree.ItemsSource = BuildOutline(info.Outline);
             _treeDocs = DocumentTree.Flatten(root);
+            _treePdfs = DocumentTree.FlattenPdfs(root);
             DocTree.ItemsSource = new[] { BuildTreeItem(root) };
             if (DocTree.Items.FirstOrDefault() is TreeViewItem rootItem) rootItem.IsExpanded = true;
         }
@@ -700,7 +705,7 @@ public partial class MainWindow : Window
     {
         var item = new TreeViewItem
         {
-            Header = node.Title,
+            Header = node.IsPdf ? "📄 " + node.Title : node.Title,
             Tag = node.Path,
             IsExpanded = node.Depth < 2
         };
@@ -713,6 +718,7 @@ public partial class MainWindow : Window
     {
         if (_filling || OutlineTree.SelectedItem is not TreeViewItem { Tag: string id } || id.Length == 0) return;
         if (_history.Current?.Mode != ViewMode.Normal) return;
+        if (id.StartsWith("pdf:", StringComparison.Ordinal)) { try { await Web.InvokeScript($"window.__pdfGoOutline({id[4..]})"); } catch { } return; }
         await Web.InvokeScript($"(function(){{var e=document.getElementById({JsonSerializer.Serialize(id)});if(e)e.scrollIntoView();}})()");
     }
 
@@ -771,14 +777,17 @@ public partial class MainWindow : Window
     {
         SearchResults.ItemsSource = null;
         if (string.IsNullOrEmpty(q)) { TreeSearchStatus.Text = ""; return; }
-        var files = _treeDocs.Select(d => d.Path).ToList();
+        var files = _treeDocs.Select(d => d.Path).Concat(_treePdfs.Select(d => d.Path)).ToList();
         if (files.Count == 0 && _history.Current is not null) files.Add(_history.Current.Path);
         if (files.Count == 0) { TreeSearchStatus.Text = "Kein Dokument geöffnet."; return; }
         var hits = await Task.Run(() => TreeSearch.Search(files, q));
         SearchResults.ItemsSource = hits.Select(h => new ListBoxItem
         {
-            Content = $"{Path.GetFileName(h.Path)}:{h.Line}  {Truncate(h.Snippet, 90)}",
-            Tag = h.Path
+            Content = LinkResolver.IsPdf(h.Path)
+                ? $"{Path.GetFileName(h.Path)}, S. {h.Line}  {Truncate(h.Snippet, 90)}"
+                : $"{Path.GetFileName(h.Path)}:{h.Line}  {Truncate(h.Snippet, 90)}",
+            Tag = h.Path,
+            DataContext = LinkResolver.IsPdf(h.Path) ? h.Line : (int?)null
         }).ToList();
         TreeSearchStatus.Text = hits.Count == 0
             ? $"Keine Treffer in {files.Count} Dokument(en)."
@@ -793,9 +802,20 @@ public partial class MainWindow : Window
     {
         if (!Web.IsVisible) return;
         var step = q == _findQuery ? (backwards ? -1 : 1) : 0;
+        if (IsPdfDoc)
+            for (var i = 0; i < 40; i++)
+            {
+                try { if ((await Web.InvokeScript("String(window.__ready === true)"))?.Contains("true") == true) break; } catch { }
+                await Task.Delay(150);
+            }
         try
         {
             var res = UnwrapScriptResult(await Web.InvokeScript($"window.__find({JsonSerializer.Serialize(q)}, {step})"));
+            if (IsPdfDoc)
+            {
+                await Task.Delay(300); // pdf.js zählt die Treffer asynchron
+                res = UnwrapScriptResult(await Web.InvokeScript("window.__findCount()"));
+            }
             _findQuery = q;
             FindCount.Text = res?.Replace("/", " / ") ?? "";
         }
@@ -825,16 +845,18 @@ public partial class MainWindow : Window
 
     private async void OnSearchResultSelected(object? sender, SelectionChangedEventArgs e)
     {
-        if (SearchResults.SelectedItem is not ListBoxItem { Tag: string path }) return;
+        if (SearchResults.SelectedItem is not ListBoxItem { Tag: string path } resultItem) return;
         var q = TreeQueryBox.Text?.Trim();
         if (string.IsNullOrEmpty(q)) q = SearchBox.Text?.Trim();
+        var page = resultItem.DataContext as int?;
         if (string.Equals(_history.Current?.Path, path, StringComparison.Ordinal) && _history.Current?.Mode == ViewMode.Normal)
         {
+            if (page is not null) { try { await Web.InvokeScript($"window.__pdfGoPage({page})"); } catch { } }
             if (!string.IsNullOrEmpty(q)) await FindAsync(q, false);
             return;
         }
         _pendingFind = q;
-        await OpenFileAsync(path);
+        await OpenFileAsync(path, page is null ? null : $"page={page}");
     }
 
     private static string Truncate(string s, int n) => s.Length <= n ? s : s[..n] + "…";
@@ -846,7 +868,7 @@ public partial class MainWindow : Window
     private async Task QuickOpenAsync()
     {
         if (_history.Current is null || _server is null) return;
-        var files = _treeDocs.Select(d => d.Path).ToList();
+        var files = _treeDocs.Select(d => d.Path).Concat(_treePdfs.Select(d => d.Path)).ToList();
         if (files.Count == 0) files.Add(_history.Current.Path);
         var items = await Task.Run(() => QuickIndex.Build(files, _engine));
         var chosen = await new QuickOpenWindow(items).ShowDialog<QuickItem?>(this);
@@ -866,6 +888,7 @@ public partial class MainWindow : Window
     {
         var cur = _history.Current;
         if (cur is null || _server is null) return;
+        if (IsPdfDoc) { await PrintPdfAsync(); return; }
         var choice = await new PrintDialog(Math.Max(1, _treeDocs.Count)).ShowDialog<PrintChoice?>(this);
         if (choice is null) return;
         _pendingPrint = !choice.Pdf;
@@ -910,12 +933,18 @@ public partial class MainWindow : Window
             }
             _settings.Save();
         }
-        await ApplyZoomAsync();
+        await ApplyZoomAsync(force: true);
     }
 
-    private async Task ApplyZoomAsync()
+    private async Task ApplyZoomAsync(bool force = false)
     {
         if (!Web.IsVisible) return;
+        if (IsPdfDoc)
+        {
+            if (force || Math.Abs(_zoom - 1.0) >= 0.05)
+                try { await Web.InvokeScript($"window.__pdfZoom({_zoom.ToString("0.0", CultureInfo.InvariantCulture)})"); } catch { }
+            return;
+        }
         try { await Web.InvokeScript($"document.documentElement.style.zoom='{_zoom.ToString("0.0", CultureInfo.InvariantCulture)}'"); }
         catch { }
     }
@@ -1096,6 +1125,7 @@ public partial class MainWindow : Window
         else if (ctrl && e.Key == Key.T && e.KeyModifiers.HasFlag(KeyModifiers.Shift)) { e.Handled = true; await ReopenClosedAsync(); }
         else if (ctrl && e.Key == Key.T) { e.Handled = true; await NewTabAsync(); }
         else if (ctrl && e.Key == Key.Tab) { e.Handled = true; await CycleTabAsync(e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1); }
+        else if (ctrl && e.Key == Key.O) { e.Handled = true; await PickFileAsync(); }
         else if (ctrl && e.Key == Key.G) { e.Handled = true; await GotoHeadingAsync(); }
         else if (ctrl && e.Key == Key.F) { e.Handled = true; SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (e.Key == Key.Escape && SearchBox.IsFocused) { e.Handled = true; SearchBox.Text = ""; }

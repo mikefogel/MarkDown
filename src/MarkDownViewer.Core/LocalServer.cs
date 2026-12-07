@@ -118,6 +118,10 @@ public sealed class LocalServer : IAsyncDisposable
 
     private static async Task ServeAsset(HttpContext ctx, string name)
     {
+        // pdf.js verlangt Ordner-Adressen (mit „/“): cm/, sf/, wasm/, icc/ liegen flach als cm_…, sf_… usw. im Programm
+        var slash = name.IndexOf('/');
+        if (slash > 0 && slash == name.LastIndexOf('/') && name[..slash] is "cm" or "sf" or "wasm" or "icc")
+            name = name[..slash] + "_" + name[(slash + 1)..];
         var stream = name.Contains('/') ? null : typeof(LocalServer).Assembly.GetManifestResourceStream("web/" + name);
         if (stream is null) { ctx.Response.StatusCode = 404; return; }
         await using (stream)
@@ -150,6 +154,20 @@ public sealed class LocalServer : IAsyncDisposable
             res.Headers.CacheControl = "no-store";
             res.Headers.ContentSecurityPolicy = MarkdownEngine.ContentSecurityPolicy(nonce);
             if (!HttpMethods.IsHead(ctx.Request.Method)) await res.WriteAsync(html);
+            return;
+        }
+
+        if (LinkResolver.IsPdf(file) && ctx.Request.Query["raw"] != "1")
+        {
+            var q = ctx.Request.Query;
+            var theme = q["theme"].ToString() is "dark" or "sepia" ? q["theme"].ToString() : "light";
+            double.TryParse(q["y"], NumberStyles.Float, CultureInfo.InvariantCulture, out var y);
+            var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+            res.ContentType = "text/html; charset=utf-8";
+            res.Headers.CacheControl = "no-store";
+            res.Headers.ContentSecurityPolicy = PdfViewerPage.ContentSecurityPolicy(nonce);
+            if (!HttpMethods.IsHead(ctx.Request.Method))
+                await res.WriteAsync(PdfViewerPage.Render(file, new PdfOptions(theme, y, AssetBase, nonce, FileUrl, View.PdfMarks)));
             return;
         }
 

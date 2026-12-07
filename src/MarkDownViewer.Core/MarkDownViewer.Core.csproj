@@ -7,6 +7,11 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Markdig" Version="0.38.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <EmbeddedResource Include="web\*" LogicalName="web/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web-pdf\cmaps\*" LogicalName="web/cm_%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web-pdf\fonts\*" LogicalName="web/sf_%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web-pdf\wasm\*.wasm" LogicalName="web/wasm_%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web-pdf\wasm\*.icc" LogicalName="web/icc_%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

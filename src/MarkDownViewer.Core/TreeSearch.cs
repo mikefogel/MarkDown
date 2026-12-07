@@ -10,6 +10,15 @@ public static class TreeSearch
         if (string.IsNullOrWhiteSpace(query)) return hits;
         foreach (var file in files)
         {
+            if (LinkResolver.IsPdf(file))
+            {
+                foreach (var h in PdfText.Search(file, query))
+                {
+                    hits.Add(h);
+                    if (hits.Count >= max) return hits;
+                }
+                continue;
+            }
             string[] lines;
             try { lines = File.ReadAllLines(file); } catch { continue; }
             for (var i = 0; i < lines.Length; i++)

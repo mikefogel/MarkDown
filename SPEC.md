@@ -23,6 +23,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - „✕ Schließen“ (`Strg+W`) führt zurück zur Startseite. Ohne Schließen öffnet der nächste Start automatisch die zuletzt offene Datei wieder
 - **Windows:** Auf der Startseite verknüpft ein Knopf den Viewer pro Benutzer (HKCU, ohne Administratorrechte) mit `.md`/`.markdown`; er erscheint dann unter „Öffnen mit“ und in den Standard-Apps (Windows erlaubt es Programmen nicht, sich selbst zum Standard zu machen), „Eintrag entfernen“ macht es rückgängig
 - **Einzelinstanz:** Ein zweiter Start (z. B. Doppelklick im Explorer) öffnet die Datei im schon laufenden Fenster und beendet sich (`MDV_MULTI=1` hebt das auf)
+- **PDF-Dateien** (`.pdf`) lassen sich genauso öffnen (6i)
 - Zusätzlich Kommandozeilenargument und „Öffnen mit“ des Systems
 - Startseite mit Liste der zuletzt geöffneten Dateien: nur Dateien, die der Anwender selbst öffnet (Drag & Drop, Startargument, Auswahl in der Liste) – nicht per Link, Baum oder Suche erreichte Dateien
 
@@ -43,7 +44,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Klick auf Link zu einer `.md`-Datei öffnet sie im Viewer, auch mit `#anker`
 - **Zurück/Vor** wie im Browser: Verlaufs-Stack, Scroll-Position je Eintrag wird wiederhergestellt
 - Anker-Links innerhalb einer Datei scrollen
-- Links auf Nicht-Markdown-Ziele (PDF, HTML, Bilder, sonstige Dateien) und externe URLs öffnen mit dem Standardprogramm des Systems
+- Links auf Markdown- und PDF-Dateien (6i) öffnen im Viewer; Links auf andere Ziele (HTML, Bilder, sonstige Dateien) und externe URLs mit dem Standardprogramm des Systems
 - Fehlende Zieldateien werden als „defekter Link“ (rot, durchgestrichen) markiert
 - Tastatur: `Alt+←` / `Alt+→`, Maus-Zurück/Vor-Tasten
 - Tastatur im Dokument: `Rücktaste` = zurück, `←`/`→` = Kapitel-Navigation (Klick auf das Feld Vorheriges/Nächstes, falls vorhanden), `Pos1`/`Ende` = Anfang/Ende (nicht in Eingabefeldern oder bei geöffnetem Diagramm/Bild)
@@ -125,6 +126,23 @@ Markdown kennt **Kästchen** als GFM-Aufgabenlisten (`- [ ]` offen, `- [x]` erle
 - **Linux-Verknüpfung:** Wo kein RPM installiert ist, bietet die Startseite an, im Benutzerordner einen Desktop-Eintrag samt `.md`-Zuordnung anzulegen und wieder zu entfernen (`xdg-mime`)
 - **Befehlszeile:** `MarkDownViewer --print datei.md --pdf aus.pdf [--tree]` erzeugt ein PDF ohne sichtbares Fenster und beendet sich. Rückgabewert 0 = Erfolg, 1 = Datei fehlt, 2 = Zeitüberschreitung (90 s), 3 = Fehler beim PDF. Unter Linux (WebKitGTK) liefert die WebView kein PDF ohne Drucker („Drucker nicht gefunden“, Rückgabewert 3); gedacht für Windows (WebView2)
 
+### 6i. PDF-Dateien
+PDFs sind gleichberechtigte Dokumente: Tab, Verlauf, Lesezeichen, Zuletzt geöffnet, Leseposition. Dargestellt werden sie mit **pdf.js** (Apache-2.0, eingebettet, kein Nachladen); die Seite läuft wie jede andere über den lokalen Server. Die PDF-Datei wird **nie verändert**.
+- **Öffnen:** Drag & Drop, Datei-Dialog (Datei → Datei öffnen …, `Strg+O`), Kommandozeile, „Öffnen mit“, Schnellwahl (`Strg+K`), Ordner-Übersicht und **Links aus Markdown** (`datei.pdf`, `datei.pdf#page=5`, `datei.pdf#search=Begriff`, benannte Ziele). Ist die Option **PDFs im Viewer öffnen** (Menü Ansicht, Standard an) aus, öffnen PDF-Links wie bisher im Standardprogramm
+- **Anzeige:** fortlaufendes Scrollen mit Textebene (markieren, kopieren), Links und Formularfelder der PDF; Zoom Seitenbreite/ganze Seite/Originalgröße/Prozent; Drehen; Seitenanordnung (einzeln, Doppelseiten gerade/ungerade, horizontal, Umbruch); Handwerkzeug; Seitenzahl-Eingabe mit Seitenbeschriftung (Roman/„Anhang A“); Miniaturen links ein-/ausblendbar
+- **Theme:** hell, dunkel (Seiteninhalt invertiert), Sepia – folgt dem App-Theme; Druck immer hell
+- **Seitenleiste:** Reiter „Gliederung“ zeigt die Lesezeichen der PDF (verschachtelt, Klick springt), Reiter „Baum“ die PDF als Blatt unter dem Markdown-Dokument, das sie verlinkt; Aufgaben/Geändert bleiben leer
+- **Suche:** das Suchfeld der App sucht in der PDF (alle Treffer markiert, „3 / 17“, `Enter`/`F3` weiter); mit **Baum** auch in allen PDFs und Markdown-Dokumenten des Baums (Trefferliste „datei.pdf, S. 12“)
+- **Markierungen und Notizen:** Text markieren → Farbe wählen (wie bei Markdown); Notiz je Markierung; Liste aller Markierungen mit Sprung. Gespeichert im Sidecar `%APPDATA%/MarkDownViewer/pdfmarks/<hash>.json`, nie in der PDF
+- **Verschlüsselte PDFs:** Passwort-Abfrage in der Seite; das Passwort wird nicht gespeichert
+- **Eigenschaften:** Titel, Autor, Thema, Seiten, Seitengröße, Ersteller, PDF-Version, Dateigröße, Datum, PDF-Erzeuger, Fingerabdruck
+- **Exportieren:** Text der PDF als `.txt` oder `.md` speichern (alle Seiten, Seitentrenner), aktuelle Seite als PNG, **Kopie speichern** (mit eingetragenen Formularwerten); Original bleibt unverändert
+- **Drucken:** `Strg+P` druckt die PDF (alle Seiten, hell, Seitengröße der PDF); Seitenbereich wählt der Druckdialog des Systems
+- **Tastatur:** `Bild↓/↑`, `Leertaste` seitenweise, `Pos1`/`Ende`, `←`/`→` vorherige/nächste Seite, `j`/`k` scrollen, `g`/`Strg+G` Seite wählen, `Strg +/−/0` Zoom, `r` drehen, `/` und `Strg+F` suchen, `t` Miniaturen, `i` Eigenschaften; Tabs, Lesezeichen, Fokusmodus, Hilfe wie bei Markdown
+- **Position:** wird als `(Seite − 1) × 1000 + Anteil × 1000` gespeichert (Leseposition, Lesezeichen, `y=` in der Adresse) – unabhängig von Zoom und Fenstergröße; Zoom in der Seite ist ein Faktor auf „Automatisch“ (`Strg +/−/0` wie bei Markdown)
+- **Live-Reload:** ändert sich die PDF (z. B. neu erzeugt), lädt sie neu, Seite und Position bleiben
+- **Grenzen:** keine Bearbeitung/Signatur der PDF, kein JavaScript aus PDFs (pdf.js-Scripting aus), kein OCR; sehr große PDFs laden seitenweise (Streaming)
+
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)
 - Live-Reload bei externer Änderung der angezeigten Datei (auch atomares Speichern), Scroll-Position bleibt erhalten
@@ -136,10 +154,12 @@ Markdown kennt **Kästchen** als GFM-Aufgabenlisten (`- [ ]` offen, `- [x]` erle
 - Server bindet nur an `127.0.0.1`; Zugriff nur mit zufälligem Token im Pfad; Host-Header wird geprüft
 - Seiten haben eine strikte Content-Security-Policy: Skripte nur per Nonce (nur eigene), `connect-src 'none'`, keine Frames/Objekte/Formulare. Skripte, Event-Handler oder `fetch` aus Markdown-HTML werden dadurch blockiert – eine fremde `.md` kann keine lokalen Dateien lesen oder versenden
 - SVG/HTML-Dateien werden mit `sandbox`-CSP ausgeliefert; ausschließlich lesender Zugriff; einzige Ausnahmen: Kästchen abhaken (6d) und die Zusatzdateien im Benutzerordner (Einstellungen, Textmarker)
+- PDF-Seiten (6i) haben eine eigene, ebenso strenge CSP: Skripte nur eigene (`'self'` + Nonce), Worker nur eigene, `connect-src 'self'` (nur zum Laden der eigenen PDF), keine Frames/Formulare; JavaScript innerhalb von PDFs ist abgeschaltet (`enableScripting=false`, `isEvalSupported=false`)
 - Fremde Server-URLs werden nie an den Browser weitergereicht
 
 ## Drittanbieter
 - Die Lizenzhinweise stehen in `THIRD-PARTY-NOTICES.md` (und `third-party/`) und liegen jedem Release-Paket bei. Der eigene Code bleibt bewusst ohne Lizenz.
+- **pdf.js** (Apache-2.0, `legacy`-Build) samt Zeichensatz-Tabellen, Standardschriften und WASM-Decodern liegt eingebettet im Programm; **PdfPig** (Apache-2.0) liefert den PDF-Text für die Baumsuche. Beide in `THIRD-PARTY-NOTICES.md`
 - Eingebettete JavaScript-Bibliotheken liegen unverändert im Repo (`src/MarkDownViewer.Core/web/`), die Pipeline baut nur daraus und lädt nichts nach. Aktualisierungen: feste Version, Prüfsumme gegen die Registry, Test gegen die Beispiel-Diagramme.
 
 ## Geplant (noch nicht umgesetzt)
@@ -149,7 +169,7 @@ Markdown kennt **Kästchen** als GFM-Aufgabenlisten (`- [ ]` offen, `- [x]` erle
 - Docker-/Container-Image (verworfen), Lizenz, freies Editieren von Text (der Viewer ändert höchstens Kästchen, siehe 6d), macOS, Cloud-Sync, Plugins, Code-Signierung der Programme (Windows SmartScreen warnt beim ersten Start)
 
 ## Qualität
-- 61 automatische Tests (Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
+- 86 automatische Tests (PDF-Text, PDF im Baum, PDF-Markierungen, PDF-Seite und Assets des Servers, Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
 - Die Seite (Tasten, Kästchen, Markierung, Tabellen, Graph, Export) wird mit einem Headless-Browser geprüft, das Zusammenspiel mit der App über den Testkanal (Kästchen schreiben die Datei, Tabs, Graph, Hilfe). Menüs, Dialoge und Fenster werden von Hand geprüft
 - Fensterfotos (README) entstehen aus dem echten Debug-Fenster (KDE: `spectacle`); jede UI-Änderung bekommt neue Fotos
 - Auf Windows noch nicht geprüft: Menü über der WebView, Tableiste, Verknüpfung, PDF per Befehlszeile (die Pipeline versucht es im Release-Lauf, ohne ihn zu blockieren)

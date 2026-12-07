@@ -95,7 +95,7 @@
             <TextBlock Text="MarkDown Viewer" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" />
             <Border BorderThickness="2" CornerRadius="14" Padding="46,40"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}">
-              <TextBlock Text="Markdown-Datei oder Ordner hierher ziehen" FontSize="20" HorizontalAlignment="Center" Opacity="0.8" />
+              <TextBlock Text="Markdown-, PDF-Datei oder Ordner hierher ziehen" FontSize="20" HorizontalAlignment="Center" Opacity="0.8" />
             </Border>
             <TextBlock x:Name="RecentLabel" Text="Zuletzt geöffnet" FontWeight="SemiBold" Margin="0,12,0,0" />
             <ListBox x:Name="RecentList" MaxHeight="220" SelectionChanged="OnRecentSelected" />
