@@ -44,7 +44,7 @@ Ein schneller, zuverlässiger Desktop-Viewer für Markdown-Dokumentationen, die 
 - Klick auf Link zu einer `.md`-Datei öffnet sie im Viewer, auch mit `#anker`
 - **Zurück/Vor** wie im Browser: Verlaufs-Stack, Scroll-Position je Eintrag wird wiederhergestellt
 - Anker-Links innerhalb einer Datei scrollen
-- Links auf Markdown- und PDF-Dateien (6i) öffnen im Viewer; Links auf andere Ziele (HTML, Bilder, sonstige Dateien) und externe URLs mit dem Standardprogramm des Systems
+- Links auf Markdown-, PDF- (6i) und Bilddateien (6j) öffnen im Viewer; Links auf andere Ziele (HTML, sonstige Dateien) und externe URLs mit dem Standardprogramm des Systems
 - Fehlende Zieldateien werden als „defekter Link“ (rot, durchgestrichen) markiert
 - Tastatur: `Alt+←` / `Alt+→`, Maus-Zurück/Vor-Tasten
 - Tastatur im Dokument: `Rücktaste` = zurück, `←`/`→` = Kapitel-Navigation (Klick auf das Feld Vorheriges/Nächstes, falls vorhanden), `Pos1`/`Ende` = Anfang/Ende (nicht in Eingabefeldern oder bei geöffnetem Diagramm/Bild)
@@ -142,6 +142,13 @@ PDFs sind gleichberechtigte Dokumente: Tab, Verlauf, Lesezeichen, Zuletzt geöff
 - **Position:** wird als `(Seite − 1) × 1000 + Anteil × 1000` gespeichert (Leseposition, Lesezeichen, `y=` in der Adresse) – unabhängig von Zoom und Fenstergröße; Zoom in der Seite ist ein Faktor auf „Automatisch“ (`Strg +/−/0` wie bei Markdown)
 - **Live-Reload:** ändert sich die PDF (z. B. neu erzeugt), lädt sie neu, Seite und Position bleiben
 - **Grenzen:** keine Bearbeitung/Signatur der PDF, kein JavaScript aus PDFs (pdf.js-Scripting aus), kein OCR; sehr große PDFs laden seitenweise (Streaming)
+
+### 6j. Bilddateien
+Verlinkte Bilder (`[Plan](bild.png)`, auch mit Anker) öffnen **direkt im Viewer** statt im Standardprogramm – wie Markdown und PDF mit Tab, Verlauf (Zurück geht), Zuletzt geöffnet, Drag & Drop, Datei-Dialog und Schnellwahl. Formate: **PNG, JPG/JPEG, BMP, SVG** sowie GIF und WebP.
+- **Anzeige:** eine schlichte, themefähige Seite (hell/dunkel/Sepia-Hintergrund, Schachbrett-Untergrund bei Transparenz) zeigt das Bild eingepasst ins Fenster; Klick wechselt zwischen „eingepasst“ und Originalgröße (dann scrollbar); darunter Dateiname, Pixelgröße und Dateigröße. Der App-Zoom (`Strg+Mausrad`) gilt wie sonst
+- **Sicherheit:** das Bild wird nur über ein `<img>`-Element geladen. SVG läuft dadurch **ohne Skripte** und ohne Nachladen externer Ressourcen; die Seite hat eine strenge CSP (`img-src 'self'`, keine Skripte außer dem eigenen Nonce-Skript). Die Bilddatei wird nie verändert
+- **Seitenleiste:** Gliederung, Aufgaben und Geändert bleiben leer; der Baum zeigt nur das Bild
+- Export (Datei → Exportieren) und Druck gelten für das Bild nicht; Drucken druckt die Seite
 
 ### 7. Komfort
 - Hell/Dunkel-Theme (merkt sich die Wahl)

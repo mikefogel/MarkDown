@@ -196,7 +196,7 @@ public partial class MainWindow : Window
         if (Directory.Exists(path)) { await OpenFolderAsync(path, remember); return; }
         if (!File.Exists(path)) return;
         if (LinkResolver.IsPdf(path)) { if (!_settings.PdfInViewer) { ExternalOpener.Open(path); return; } }
-        else if (!LinkResolver.IsMarkdown(path)) { ExternalOpener.Open(path); return; }
+        else if (!LinkResolver.IsMarkdown(path) && !LinkResolver.IsImage(path)) { ExternalOpener.Open(path); return; }
         if (remember) { _settings.AddRecent(path); RefreshRecent(); }
         var y = restore && fragment is null && _settings.Positions.TryGetValue(path, out var saved) ? saved : 0;
         await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment, y));
@@ -395,7 +395,7 @@ public partial class MainWindow : Window
             var frag = uri.Fragment.Length > 1 ? Uri.UnescapeDataString(uri.Fragment[1..]) : null;
             Dispatcher.UIThread.Post(async () =>
             {
-                if ((LinkResolver.IsMarkdown(local) || LinkResolver.IsPdf(local)) && File.Exists(local)) { _settings.AddRecent(Path.GetFullPath(local)); RefreshRecent(); }
+                if ((LinkResolver.IsMarkdown(local) || LinkResolver.IsPdf(local) || LinkResolver.IsImage(local)) && File.Exists(local)) { _settings.AddRecent(Path.GetFullPath(local)); RefreshRecent(); }
                 await RouteLocalAsync(local, frag);
             });
         }
@@ -531,7 +531,7 @@ public partial class MainWindow : Window
     {
         if (Directory.Exists(path)) { ExternalOpener.Open(path); return; }
         if (!File.Exists(path)) return;
-        if (LinkResolver.IsMarkdown(path) || (LinkResolver.IsPdf(path) && _settings.PdfInViewer)) { if (newTab) await OpenInNewTabAsync(path, fragment); else await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment)); }
+        if (LinkResolver.IsMarkdown(path) || LinkResolver.IsImage(path) || (LinkResolver.IsPdf(path) && _settings.PdfInViewer)) { if (newTab) await OpenInNewTabAsync(path, fragment); else await NavigateToAsync(new HistoryEntry(path, ViewMode.Normal, fragment)); }
         else ExternalOpener.Open(path);
     }
 
@@ -581,6 +581,7 @@ public partial class MainWindow : Window
     private async Task RefreshSidebarAsync(string path)
     {
         if (LinkResolver.IsPdf(path)) { await RefreshPdfSidebarAsync(path); return; }
+        if (LinkResolver.IsImage(path)) { await RefreshImageSidebarAsync(path); return; }
         var token = ++_sidebarRefresh;
         DocumentInfo info;
         DocNode root;

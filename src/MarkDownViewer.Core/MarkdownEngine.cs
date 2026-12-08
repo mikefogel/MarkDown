@@ -56,6 +56,7 @@ public sealed partial class MarkdownEngine
 
     public DocumentInfo Analyze(string path)
     {
+        if (LinkResolver.IsImage(path)) return new DocumentInfo(Path.GetFileName(path), []);
         if (LinkResolver.IsPdf(path)) return new DocumentInfo(PdfText.Title(path), []);
         var doc = Parse(path);
         var outline = new List<OutlineItem>();
@@ -77,6 +78,7 @@ public sealed partial class MarkdownEngine
 
     public string GetTitle(string path)
     {
+        if (LinkResolver.IsImage(path)) return Path.GetFileName(path);
         if (LinkResolver.IsPdf(path)) return PdfText.Title(path);
         try { return Analyze(path).Title; }
         catch { return Path.GetFileNameWithoutExtension(path); }
@@ -86,7 +88,7 @@ public sealed partial class MarkdownEngine
     public IReadOnlyList<string> GetLinkedPdfFiles(string path)
     {
         var result = new List<string>();
-        if (LinkResolver.IsPdf(path)) return result;
+        if (LinkResolver.IsPdf(path) || LinkResolver.IsImage(path)) return result;
         var seen = new HashSet<string>(LinkResolver.PathComparer);
         try
         {
@@ -107,7 +109,7 @@ public sealed partial class MarkdownEngine
     public IReadOnlyList<string> GetLinkedMarkdownFiles(string path)
     {
         var result = new List<string>();
-        if (LinkResolver.IsPdf(path)) return result;
+        if (LinkResolver.IsPdf(path) || LinkResolver.IsImage(path)) return result;
         var seen = new HashSet<string>(LinkResolver.PathComparer) { Path.GetFullPath(path) };
         try
         {

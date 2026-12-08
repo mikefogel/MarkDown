@@ -44,7 +44,7 @@ Maus: Die Zurück- und Vor-Tasten der Maus gehen im Verlauf zurück und vor.
 
 ## Links und Navigation
 
-- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. **PDF-Dateien** (auch `datei.pdf#page=5`) öffnen ebenfalls im Viewer (abschaltbar im Menü Ansicht → „PDFs im Viewer öffnen“). Andere Ziele (Bilder, Webseiten) öffnen im Standardprogramm.
+- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. **PDF-Dateien** (auch `datei.pdf#page=5`) öffnen ebenfalls im Viewer (abschaltbar im Menü Ansicht → „PDFs im Viewer öffnen“). **Bilder** (PNG, JPG, BMP, SVG, GIF, WebP) öffnen ebenfalls direkt im Viewer: eingepasst ins Fenster, Klick wechselt zur Originalgröße. Andere Ziele (Webseiten, sonstige Dateien) öffnen im Standardprogramm.
 - Fehlende Ziele sind rot durchgestrichen.
 - Wiki-Links im Obsidian-Stil funktionieren: `[[Seite]]`, `[[Seite|Text]]`, `[[Seite#Abschnitt]]`, `![[Bild.png]]`.
 - Am Seitenende führen Felder zum vorherigen und nächsten Kapitel und zum übergeordneten Dokument.

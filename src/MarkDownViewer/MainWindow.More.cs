@@ -646,7 +646,7 @@ public partial class MainWindow
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new Avalonia.Platform.Storage.FilePickerFileType("Markdown und PDF") { Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd", "*.pdf"] },
+                new Avalonia.Platform.Storage.FilePickerFileType("Markdown, PDF und Bilder") { Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd", "*.pdf", "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.svg", "*.gif", "*.webp"] },
                 new Avalonia.Platform.Storage.FilePickerFileType("Markdown") { Patterns = ["*.md", "*.markdown", "*.mdown", "*.mkd"] },
                 new Avalonia.Platform.Storage.FilePickerFileType("PDF") { Patterns = ["*.pdf"] }
             ]
@@ -662,6 +662,28 @@ public partial class MainWindow
     }
 
     /// <summary>Gliederung (Lesezeichen) der PDF aus der Seite holen, sobald pdf.js sie gelesen hat.</summary>
+    private async Task RefreshImageSidebarAsync(string path)
+    {
+        var token = ++_sidebarRefresh;
+        var root = new DocNode { Path = path, Title = Path.GetFileName(path) };
+        _filling = true;
+        try
+        {
+            _treeDocs = []; _treePdfs = [];
+            OutlineTree.ItemsSource = null;
+            DocTree.ItemsSource = new[] { BuildTreeItem(root) };
+        }
+        finally { _filling = false; }
+        if (token != _sidebarRefresh) return;
+        _tab.Title = root.Title;
+        Title = _tab.Title + " – MarkDown Viewer";
+        RebuildTabs();
+        _linksRefresh++; _tasksRefresh++;
+        BrokenList.ItemsSource = null; BackList.ItemsSource = null; OrphanList.ItemsSource = null; TasksList.ItemsSource = null; ChangedList.ItemsSource = null;
+        TasksTab.Header = "Aufgaben";
+        LinksTab.Header = "Links";
+    }
+
     private async Task RefreshPdfSidebarAsync(string path)
     {
         var token = ++_sidebarRefresh;

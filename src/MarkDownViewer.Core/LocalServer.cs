@@ -171,6 +171,18 @@ public sealed class LocalServer : IAsyncDisposable
             return;
         }
 
+        if (LinkResolver.IsImage(file) && ctx.Request.Query["raw"] != "1")
+        {
+            var theme = ctx.Request.Query["theme"].ToString() is "dark" or "sepia" ? ctx.Request.Query["theme"].ToString() : "light";
+            var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+            res.ContentType = "text/html; charset=utf-8";
+            res.Headers.CacheControl = "no-store";
+            res.Headers.ContentSecurityPolicy = ImageViewerPage.ContentSecurityPolicy(nonce);
+            if (!HttpMethods.IsHead(ctx.Request.Method))
+                await res.WriteAsync(ImageViewerPage.Render(file, theme, nonce, FileUrl));
+            return;
+        }
+
         var ext = Path.GetExtension(file).ToLowerInvariant();
         if (ActiveContent.Contains(ext))
             res.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";

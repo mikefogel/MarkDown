@@ -37,7 +37,7 @@ Es ist keine .NET-Installation nötig (self-contained). Voraussetzungen:
 
 | Aktion | Wie |
 |---|---|
-| Link folgen | Klick auf den Link – Markdown- und PDF-Dateien (auch `datei.pdf#page=5`) öffnen im Viewer, alles andere (HTML, Bilder, URLs) mit dem Standardprogramm |
+| Link folgen | Klick auf den Link – Markdown-, PDF- (auch `datei.pdf#page=5`) und Bilddateien (PNG, JPG, BMP, SVG, GIF, WebP) öffnen im Viewer, alles andere (HTML, URLs) mit dem Standardprogramm |
 | Zurück / Vor | Buttons, `Alt+←` / `Alt+→` oder Maus-Zurück/Vor-Taste |
 | Suchen | `Strg+F`, `Enter` / `F3` = nächster Treffer, `Shift` = rückwärts. Mit Haken **Baum** in allen verlinkten Dokumenten |
 | Drucken | Button **Drucken** oder `Strg+P` |
@@ -76,6 +76,10 @@ Oben die Menüleiste (**Datei, Ansicht, Lesezeichen, Markierungen, Hilfe**), dar
 <p align="center">
 <img src="docs/screenshots/14-fenster-hilfe.png" alt="Die eingebaute Hilfe" width="860">
 </p>
+
+### Bilddateien
+
+Verlinkte Bilder (`[Plan](plan.png)`) öffnen direkt im Viewer: **PNG, JPG, BMP, SVG** (außerdem GIF, WebP) – im Tab, mit Zurück, eingepasst ins Fenster; Klick wechselt zur Originalgröße. SVG läuft ohne Skripte.
 
 ### PDF-Dateien
 
