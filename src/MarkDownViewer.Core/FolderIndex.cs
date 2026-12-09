@@ -55,7 +55,8 @@ public static class FolderIndex
         if (truncated) sb.Append(" (nur die ersten ").Append(MaxFiles).Append(" angezeigt)");
         sb.Append("\n\n");
         var pdfs = EnumeratePdfs(folder).Take(MaxFiles).ToList();
-        if (files.Count == 0 && pdfs.Count == 0) { sb.Append("*Keine Markdown-Dateien gefunden.*\n"); return sb.ToString(); }
+        var images = engine.ImagesInTree ? EnumerateImages(folder).Take(MaxImages).ToList() : [];
+        if (files.Count == 0 && pdfs.Count == 0 && images.Count == 0) { sb.Append("*Keine Markdown-Dateien gefunden.*\n"); return sb.ToString(); }
 
         foreach (var group in files.GroupBy(f => Path.GetDirectoryName(f)!))
         {
@@ -84,6 +85,17 @@ public static class FolderIndex
             }
             sb.Append('\n');
         }
+        if (images.Count > 0)
+        {
+            sb.Append("\n## Bilder\n\n");
+            foreach (var f in images)
+            {
+                var url = new Uri(f).AbsoluteUri;
+                var name = Path.GetFileName(f).Replace("]", "").Replace("[", "");
+                sb.Append("[![").Append(name).Append("](<").Append(url).Append(">)](<").Append(url).Append(">){.thumb} ");
+            }
+            sb.Append('\n');
+        }
         return sb.ToString();
     }
 
@@ -100,6 +112,32 @@ public static class FolderIndex
             catch (IOException) { continue; }
             catch (UnauthorizedAccessException) { continue; }
             foreach (var f in entries.Where(e => !Directory.Exists(e) && LinkResolver.IsPdf(e)).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
+                yield return Path.GetFullPath(f);
+            foreach (var sub in entries.Where(Directory.Exists).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
+            {
+                var n = Path.GetFileName(sub);
+                if (n.StartsWith('.') || n is "node_modules" or "bin" or "obj") continue;
+                try { if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) continue; } catch { continue; }
+                queue.Enqueue(sub);
+            }
+        }
+    }
+
+    public const int MaxImages = 200;
+
+    /// <summary>Bilddateien des Ordners (rekursiv, gleiche Ausschlüsse), alphabetisch nach Pfad.</summary>
+    public static IEnumerable<string> EnumerateImages(string folder)
+    {
+        var queue = new Queue<string>();
+        queue.Enqueue(folder);
+        while (queue.Count > 0)
+        {
+            var d = queue.Dequeue();
+            string[] entries;
+            try { entries = Directory.GetFileSystemEntries(d); }
+            catch (IOException) { continue; }
+            catch (UnauthorizedAccessException) { continue; }
+            foreach (var f in entries.Where(e => !Directory.Exists(e) && LinkResolver.IsImage(e)).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
                 yield return Path.GetFullPath(f);
             foreach (var sub in entries.Where(Directory.Exists).OrderBy(e => Path.GetFileName(e), StringComparer.OrdinalIgnoreCase))
             {

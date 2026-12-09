@@ -20,7 +20,7 @@ public sealed class BookmarkDialog : Window
         SizeToContent = SizeToContent.WidthAndHeight;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        _note = new TextBox { Text = note, Watermark = "Notiz (optional)", MinWidth = 420, AcceptsReturn = false };
+        _note = new TextBox { Text = note, PlaceholderText = "Notiz (optional)", MinWidth = 420, AcceptsReturn = false };
         _note.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Finish(Choice.Save); } else if (e.Key == Key.Escape) { e.Handled = true; Finish(Choice.Cancel); } };
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8 };

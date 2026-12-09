@@ -27,6 +27,7 @@ public sealed class AppSettings
     public bool Rail { get; set; }
     /// <summary>PDF-Links und -Dateien im Viewer öffnen (sonst im Standardprogramm).</summary>
     public bool PdfInViewer { get; set; } = true;
+    public bool ImagesInTree { get; set; }
     /// <summary>CSS-Schriftfamilie des Dokuments (null = Standard).</summary>
     public string? FontFamily { get; set; }
     /// <summary>Grundschriftgröße in px (0 = Standard).</summary>

@@ -44,7 +44,7 @@ Maus: Die Zurück- und Vor-Tasten der Maus gehen im Verlauf zurück und vor.
 
 ## Links und Navigation
 
-- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. **PDF-Dateien** (auch `datei.pdf#page=5`) öffnen ebenfalls im Viewer (abschaltbar im Menü Ansicht → „PDFs im Viewer öffnen“). **Bilder** (PNG, JPG, BMP, SVG, GIF, WebP) öffnen ebenfalls direkt im Viewer: eingepasst ins Fenster, Klick wechselt zur Originalgröße. Andere Ziele (Webseiten, sonstige Dateien) öffnen im Standardprogramm.
+- Ein Klick auf einen Link zu einer Markdown-Datei öffnet sie im Viewer, auch mit `#anker`. **PDF-Dateien** (auch `datei.pdf#page=5`) öffnen ebenfalls im Viewer (abschaltbar im Menü Ansicht → „PDFs im Viewer öffnen“). **Bilder** (PNG, JPG, BMP, SVG, GIF, WebP) öffnen ebenfalls direkt im Viewer (Tasten siehe Abschnitt „Bilder“). Andere Ziele (Webseiten, sonstige Dateien) öffnen im Standardprogramm.
 - Fehlende Ziele sind rot durchgestrichen.
 - Wiki-Links im Obsidian-Stil funktionieren: `[[Seite]]`, `[[Seite|Text]]`, `[[Seite#Abschnitt]]`, `![[Bild.png]]`.
 - Am Seitenende führen Felder zum vorherigen und nächsten Kapitel und zum übergeordneten Dokument.
@@ -112,6 +112,21 @@ PDFs lassen sich wie Markdown-Dokumente öffnen: im Tab, mit Zurück/Vor, Leseze
 | `r` / `Umschalt+r` | Drehen |
 | `t` / `m` / `i` / `h` | Miniaturen / Markierungen / Eigenschaften / Handwerkzeug |
 | `Strg +`/`−`/`0` | Zoom |
+
+## Bilder
+
+Verlinkte Bilder (PNG, JPG, BMP, SVG, GIF, WebP) öffnen im Viewer, eingepasst ins Fenster. Die Bilddatei wird nie verändert; SVG läuft ohne Skripte.
+
+| Bedienung | Wirkung (nur bei Bildern) |
+|---|---|
+| Mausrad | Zoomen (zum Mauszeiger hin) |
+| Ziehen mit der Maus | Verschieben |
+| Doppelklick oder `0` | Eingepasst ↔ Originalgröße |
+| `+` / `-` | Zoom |
+| `r` / `Umschalt+r` | 90° drehen (im / gegen den Uhrzeigersinn) |
+| `←` / `→`, `Bild↑` / `Bild↓` | Vorheriges / nächstes Bild im selben Ordner (Fußzeile „3 / 12“) |
+
+Im Menü **Ansicht** schaltet **Bilder im Baum und in Ordner-Übersichten** (Standard aus) verlinkte Bilder als Blätter in den Baum und fügt der Ordner-Übersicht eine Bilder-Galerie hinzu.
 
 ## Befehlszeile
 

@@ -79,7 +79,19 @@ Oben die Menüleiste (**Datei, Ansicht, Lesezeichen, Markierungen, Hilfe**), dar
 
 ### Bilddateien
 
-Verlinkte Bilder (`[Plan](plan.png)`) öffnen direkt im Viewer: **PNG, JPG, BMP, SVG** (außerdem GIF, WebP) – im Tab, mit Zurück, eingepasst ins Fenster; Klick wechselt zur Originalgröße. SVG läuft ohne Skripte.
+Verlinkte Bilder (`[Plan](plan.png)`) öffnen direkt im Viewer: **PNG, JPG, BMP, SVG** (außerdem GIF, WebP) – im Tab, mit Zurück, eingepasst ins Fenster. SVG läuft ohne Skripte, die Bilddatei wird nie verändert.
+
+- **Bedienung:** Mausrad = zoomen (zum Mauszeiger hin), Ziehen = verschieben, Doppelklick oder `0` = eingepasst ↔ Originalgröße, `+`/`-` = Zoom, `r` / `Umschalt+r` = drehen, `←`/`→` = vorheriges/nächstes Bild im Ordner
+- **Option „Bilder im Baum und in Ordner-Übersichten“** (Menü Ansicht, Standard aus): verlinkte Bilder erscheinen als Blätter im Baum, und die Ordner-Übersicht bekommt eine Galerie mit Vorschaubildern
+
+<p align="center">
+<img src="docs/screenshots/17-bildansicht.png" alt="Bildansicht mit Zoom-Angabe und Position im Ordner" width="860">
+</p>
+
+<p align="center">
+<img src="docs/screenshots/19-bilder-im-baum.png" alt="Verlinkte Bilder als Blätter im Baum" width="640">
+<img src="docs/screenshots/18-bilder-galerie.png" alt="Galerie der Ordner-Übersicht" width="640">
+</p>
 
 ### PDF-Dateien
 
@@ -94,11 +106,11 @@ PDFs öffnen wie Markdown-Dokumente: im Tab, mit Zurück/Vor, Lesezeichen und ge
 - Nicht dabei: PDFs bearbeiten oder signieren, OCR; JavaScript in PDFs bleibt aus
 
 <p align="center">
-<img src="docs/screenshots/15-pdf-ansicht.png" alt="PDF-Ansicht mit Miniaturen, Markierung und Notiz" width="860">
+<img src="docs/screenshots/15-pdf-ansicht.png" alt="PDF-Ansicht mit Gliederung in der Seitenleiste" width="860">
 </p>
 
 <p align="center">
-<img src="docs/screenshots/16-pdf-dunkel.png" alt="PDF im dunklen Theme mit Liste der Markierungen" width="860">
+<img src="docs/screenshots/16-pdf-dunkel.png" alt="PDF im dunklen Theme" width="860">
 </p>
 
 ### Alles, was Markdown kann

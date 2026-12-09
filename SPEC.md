@@ -145,17 +145,12 @@ PDFs sind gleichberechtigte Dokumente: Tab, Verlauf, Lesezeichen, Zuletzt geöff
 
 ### 6j. Bilddateien
 Verlinkte Bilder (`[Plan](bild.png)`, auch mit Anker) öffnen **direkt im Viewer** statt im Standardprogramm – wie Markdown und PDF mit Tab, Verlauf (Zurück geht), Zuletzt geöffnet, Drag & Drop, Datei-Dialog und Schnellwahl. Formate: **PNG, JPG/JPEG, BMP, SVG** sowie GIF und WebP.
-- **Anzeige:** eine schlichte, themefähige Seite (hell/dunkel/Sepia-Hintergrund, Schachbrett-Untergrund bei Transparenz) zeigt das Bild eingepasst ins Fenster; Klick wechselt zwischen „eingepasst“ und Originalgröße (dann scrollbar); darunter Dateiname, Pixelgröße und Dateigröße. Der App-Zoom (`Strg+Mausrad`) gilt wie sonst
+- **Anzeige:** eine schlichte, themefähige Seite (hell/dunkel/Sepia-Hintergrund, Schachbrett-Untergrund bei Transparenz) zeigt das Bild eingepasst ins Fenster; darunter Dateiname, Pixelgröße und Dateigröße. Der App-Zoom (`Strg+Mausrad`) gilt wie sonst
+- **Bedienung:** Mausrad = zoomen (zum Mauszeiger hin), Ziehen mit der Maus = verschieben, Doppelklick oder `0` = eingepasst ↔ Originalgröße, `+`/`-` = Zoom, `R` = 90° im Uhrzeigersinn drehen (`Umschalt+R` dagegen), `←`/`→` (auch `Bild↑`/`Bild↓`) = vorheriges/nächstes Bild im selben Ordner (alphabetisch, ohne Umbruch; in der Fußzeile „3 / 12“). Gedreht und gezoomt wird nur die Anzeige, nie die Datei
 - **Sicherheit:** das Bild wird nur über ein `<img>`-Element geladen. SVG läuft dadurch **ohne Skripte** und ohne Nachladen externer Ressourcen; die Seite hat eine strenge CSP (`img-src 'self'`, keine Skripte außer dem eigenen Nonce-Skript). Die Bilddatei wird nie verändert
 - **Seitenleiste:** Gliederung, Aufgaben und Geändert bleiben leer; der Baum zeigt nur das Bild
+- **Option „Bilder im Baum und in Ordner-Übersichten“** (Menü Ansicht, Standard **aus**): Ist sie an, erscheinen verlinkte Bilder im Dokumentenbaum als Blätter („🖼 name“) unter dem Dokument, das sie verlinkt (nur Links, keine eingebetteten `![]()`-Bilder; sie zählen nicht für Kapitel-Navigation und Suche). Die Ordner-Übersicht (Abschnitt 1) bekommt zusätzlich den Abschnitt „Bilder“ als **Galerie**: Vorschaubilder (höchstens 200 Stück, rekursiv wie bei PDFs), Klick öffnet das Bild im Viewer. Wird die Option geändert, wird das aktuelle Dokument neu geladen
 - Export (Datei → Exportieren) und Druck gelten für das Bild nicht; Drucken druckt die Seite
-
-### 7. Komfort
-- Hell/Dunkel-Theme (merkt sich die Wahl)
-- Live-Reload bei externer Änderung der angezeigten Datei (auch atomares Speichern), Scroll-Position bleibt erhalten
-- Zoom (`Strg +/−/0`, Buttons), der Zoomfaktor wird je Dokument gemerkt
-- Mehrere Fenster (`Strg+N`, Knopf ⧉): je Fenster eigener Verlauf und eigener lokaler Server; die Einstellungen sind gemeinsam
-- Kapitel-Navigation am Seitenende: „← Vorheriges Kapitel · ↑ Übergeordnet · Nächstes Kapitel →“ anhand der Link-Reihenfolge im Dokument, von dem aus geöffnet wurde (nicht im Druck)
 
 ## Sicherheit
 - Server bindet nur an `127.0.0.1`; Zugriff nur mit zufälligem Token im Pfad; Host-Header wird geprüft
@@ -176,7 +171,7 @@ Verlinkte Bilder (`[Plan](bild.png)`, auch mit Anker) öffnen **direkt im Viewer
 - Docker-/Container-Image (verworfen), Lizenz, freies Editieren von Text (der Viewer ändert höchstens Kästchen, siehe 6d), macOS, Cloud-Sync, Plugins, Code-Signierung der Programme (Windows SmartScreen warnt beim ersten Start)
 
 ## Qualität
-- 86 automatische Tests (PDF-Text, PDF im Baum, PDF-Markierungen, PDF-Seite und Assets des Servers, Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
+- 100 automatische Tests (Bilder: Viewer-Seite, Baum-Option, Galerie, Nachbarbilder; PDF-Text, PDF im Baum, PDF-Markierungen, PDF-Seite und Assets des Servers, Link-Auflösung, URL-Abbildung, Verlauf, Baum/Zyklen, Suche, Rendering, Baum-Druck, Server-Sicherheit, Wiki-Links, Linkprüfung, Schnellwahl, Update-Prüfung, Ordner-Index, Kästchen schreiben, Textmarker-Speicher, Verlaufsliste, Graph, Vorschau, Sepia/Schrift, verwaiste Dokumente u. a.)
 - Die Seite (Tasten, Kästchen, Markierung, Tabellen, Graph, Export) wird mit einem Headless-Browser geprüft, das Zusammenspiel mit der App über den Testkanal (Kästchen schreiben die Datei, Tabs, Graph, Hilfe). Menüs, Dialoge und Fenster werden von Hand geprüft
 - Fensterfotos (README) entstehen aus dem echten Debug-Fenster (KDE: `spectacle`); jede UI-Änderung bekommt neue Fotos
 - Auf Windows noch nicht geprüft: Menü über der WebView, Tableiste, Verknüpfung, PDF per Befehlszeile (die Pipeline versucht es im Release-Lauf, ohne ihn zu blockieren)

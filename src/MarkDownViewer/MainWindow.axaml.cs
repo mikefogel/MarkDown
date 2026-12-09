@@ -408,7 +408,7 @@ public partial class MainWindow : Window
     // ---------- Aktionen der Seite (Diagramm speichern) ----------
 
     /// <summary>Nur für automatisierte Tests: Zielpfad statt Speichern-Dialog.</summary>
-    internal string? ExportTestPath;
+    internal string? ExportTestPath = null;
 
     private async Task HandlePageActionAsync(string action)
     {
@@ -706,7 +706,7 @@ public partial class MainWindow : Window
     {
         var item = new TreeViewItem
         {
-            Header = node.IsPdf ? "📄 " + node.Title : node.Title,
+            Header = node.IsPdf ? "📄 " + node.Title : node.IsImage ? "🖼 " + node.Title : node.Title,
             Tag = node.Path,
             IsExpanded = node.Depth < 2
         };

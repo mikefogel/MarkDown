@@ -61,6 +61,7 @@ public sealed class LocalServer : IAsyncDisposable
         if (scrollY >= 1) q.Add("y=" + Math.Round(scrollY).ToString(CultureInfo.InvariantCulture));
         if (wide) q.Add("wide=1");
         if (!string.IsNullOrEmpty(from)) q.Add("from=" + Uri.EscapeDataString(from));
+        if (LinkResolver.IsImage(path)) q.Add("view=1"); // ohne view=1 liefert der Server das Bild selbst (für <img> in Dokumenten)
         return FileUrl(path)
                + (q.Count > 0 ? "?" + string.Join('&', q) : "")
                + (string.IsNullOrEmpty(fragment) ? "" : "#" + Uri.EscapeDataString(fragment));
@@ -171,7 +172,7 @@ public sealed class LocalServer : IAsyncDisposable
             return;
         }
 
-        if (LinkResolver.IsImage(file) && ctx.Request.Query["raw"] != "1")
+        if (LinkResolver.IsImage(file) && ctx.Request.Query["view"] == "1")
         {
             var theme = ctx.Request.Query["theme"].ToString() is "dark" or "sepia" ? ctx.Request.Query["theme"].ToString() : "light";
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));

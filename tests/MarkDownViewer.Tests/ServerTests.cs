@@ -38,7 +38,7 @@ public class ServerTests : IAsyncLifetime
         var js = await _http.GetAsync(_server.BaseUrl + "a/app.js");
         Assert.Equal(HttpStatusCode.OK, js.StatusCode);
 
-        var svg = await _http.GetAsync(_server.FileUrl(Path.Combine(_dir.Root, "bild.svg")) + "?raw=1");
+        var svg = await _http.GetAsync(_server.FileUrl(Path.Combine(_dir.Root, "bild.svg")));
         Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType?.MediaType);
         Assert.Contains("sandbox", string.Join(";", svg.Headers.GetValues("Content-Security-Policy")));
     }

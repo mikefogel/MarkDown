@@ -6,6 +6,8 @@
 :root[data-theme="dark"] { --bg: #181a1f; --bar: #22252b; --fg: #e4e6ea; --muted: #9aa0aa; --line: #3a3e46; --accent: #6fb1d1; --panel: #1d2026; --hover: #30343c; --page-filter: invert(.9) hue-rotate(180deg); }
 :root[data-theme="sepia"] { --bg: #e4d8bd; --bar: #efe5cc; --fg: #3b3125; --muted: #7a6a53; --line: #cdbf9f; --accent: #8a6a3b; --panel: #f6eedb; --hover: #e2d6b8; --page-filter: sepia(.45) brightness(.97) contrast(.95); }
 
+html { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
 body { display: flex; flex-direction: column; }
 [hidden] { display: none !important; }
@@ -19,6 +21,7 @@ body { display: flex; flex-direction: column; }
 .tb.nav { font-size: 18px; line-height: 1; padding: 2px 9px; }
 .tb.primary { background: var(--accent); color: #fff; }
 .tb.danger { color: #c0392b; }
+select option { background: var(--panel); color: var(--fg); }
 select, input.pageno, input.pw, textarea.note { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font: inherit; }
 input.pageno { width: 3.6em; text-align: center; }
 .pagecount { color: var(--muted); margin-right: 2px; white-space: nowrap; }

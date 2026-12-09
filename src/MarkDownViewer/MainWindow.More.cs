@@ -26,6 +26,18 @@ public partial class MainWindow
         v.FontFamily = _settings.FontFamily;
         v.FontSize = _settings.FontSize;
         v.UserCssPath = UserCssPath;
+        _engine.ImagesInTree = _settings.ImagesInTree;
+    }
+
+    /// <summary>Nach Umschalten der Bilder-Option: Ordner-Übersicht neu schreiben, sonst Dokument und Seitenleiste neu laden.</summary>
+    private async Task ReloadAfterImagesOptionAsync()
+    {
+        var cur = _history.Current;
+        if (cur is null) return;
+        var folder = _folderOfIndex.TryGetValue(cur.Path, out var f) ? f : null;
+        if (folder is not null) { try { await Task.Run(() => FolderIndex.Write(folder, _engine)); } catch { } }
+        await ReloadCurrentAsync();
+        _ = RefreshSidebarAsync(cur.Path);
     }
 
     private async Task ReloadCurrentAsync()
@@ -139,7 +151,7 @@ public partial class MainWindow
 
     // ---------- Menüs ----------
 
-    private MenuItem _miSidebar = null!, _miRail = null!, _miWide = null!, _miEdit = null!, _miPdf = null!;
+    private MenuItem _miSidebar = null!, _miRail = null!, _miWide = null!, _miEdit = null!, _miPdf = null!, _miImgTree = null!;
     private readonly List<(MenuItem Item, string Theme)> _miThemes = [];
     private readonly List<(MenuItem Item, string? Value)> _miFonts = [];
     private readonly List<(MenuItem Item, int Value)> _miSizes = [];
@@ -212,6 +224,8 @@ public partial class MainWindow
         ViewMenu.Items.Add(_miEdit);
         _miPdf = Check("PDFs im Viewer öffnen", () => { _settings.PdfInViewer = !_settings.PdfInViewer; _settings.Save(); });
         ViewMenu.Items.Add(_miPdf);
+        _miImgTree = Check("Bilder im Baum und in Ordner-Übersichten", async () => { _settings.ImagesInTree = !_settings.ImagesInTree; _settings.Save(); ApplyViewSettings(); await ReloadAfterImagesOptionAsync(); });
+        ViewMenu.Items.Add(_miImgTree);
         ViewMenu.Items.Add(Item("Eigenes Stylesheet (viewer.css) anzeigen", () => ShowStatus("Datei: " + UserCssPath + "   (oder viewer.css im Ordner des Dokuments)")));
 
         ViewMenu.SubmenuOpened += (_, _) => SyncViewMenu();
@@ -227,6 +241,7 @@ public partial class MainWindow
         _miWide.IsChecked = _settings.Wide;
         _miEdit.IsChecked = _settings.EditCheckboxes;
         _miPdf.IsChecked = _settings.PdfInViewer;
+        _miImgTree.IsChecked = _settings.ImagesInTree;
         foreach (var (m, t) in _miThemes) m.IsChecked = _theme == t;
         foreach (var (m, v) in _miFonts) m.IsChecked = _settings.FontFamily == v;
         foreach (var (m, v) in _miSizes) m.IsChecked = _settings.FontSize == v;

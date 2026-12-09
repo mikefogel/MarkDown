@@ -45,6 +45,7 @@ public partial class MainWindow
                         File.AppendAllText(file + ".out",
                             $"status: path={c?.Path} mode={c?.Mode} back={_history.CanGoBack} fwd={_history.CanGoForward} title={Title} text={PathText.Text} tree={_treeDocs.Count} update={(UpdateButton.IsVisible ? UpdateButton.Content : "-")}\n");
                         break;
+                    case "images": _settings.ImagesInTree = arg == "1"; ApplyViewSettings(); await ReloadAfterImagesOptionAsync(); break;
                     case "side":
                     {
                         string Heads(Avalonia.Controls.ItemsControl ic) => string.Join("|", ic.Items.OfType<Avalonia.Controls.TreeViewItem>().Select(t => t.Header + (t.Items.Count > 0 ? "[" + Heads(t) + "]" : "")));

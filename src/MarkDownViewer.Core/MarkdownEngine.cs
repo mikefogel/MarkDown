@@ -54,6 +54,30 @@ public sealed partial class MarkdownEngine
 
     // ---------- Analyse ----------
 
+    /// <summary>Option „Bilder im Baum und in Ordner-Übersichten“ (Standard aus).</summary>
+    public bool ImagesInTree { get; set; }
+
+    /// <summary>Alle existierenden Bilddateien, auf die das Markdown-Dokument per Link (nicht eingebettet) verweist.</summary>
+    public IReadOnlyList<string> GetLinkedImageFiles(string path)
+    {
+        var result = new List<string>();
+        if (LinkResolver.IsPdf(path) || LinkResolver.IsImage(path)) return result;
+        var seen = new HashSet<string>(LinkResolver.PathComparer);
+        try
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            foreach (var link in Parse(path).Descendants<LinkInline>().Where(l => !l.IsImage))
+            {
+                var r = LinkResolver.Resolve(link.Url, dir);
+                if (r.Kind == LinkKind.LocalFile && r.Path is not null && LinkResolver.IsImage(r.Path) && File.Exists(r.Path) && seen.Add(r.Path))
+                    result.Add(r.Path);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return result;
+    }
+
     public DocumentInfo Analyze(string path)
     {
         if (LinkResolver.IsImage(path)) return new DocumentInfo(Path.GetFileName(path), []);
@@ -251,6 +275,13 @@ public sealed partial class MarkdownEngine
                 var attrs = h.GetAttributes();
                 if (!string.IsNullOrEmpty(attrs.Id)) attrs.Id = prefix + attrs.Id;
             }
+
+        // Bilder mit file:-Adresse (z. B. die Vorschaubilder der Ordner-Übersicht) laufen über den lokalen Server
+        foreach (var img in doc.Descendants<LinkInline>().Where(l => l.IsImage && (l.Url ?? "").StartsWith("file:", StringComparison.OrdinalIgnoreCase)))
+        {
+            var r = LinkResolver.Resolve(img.Url, dir);
+            if (r.Kind == LinkKind.LocalFile && r.Path is not null && File.Exists(r.Path)) img.Url = o.FileUrl(r.Path);
+        }
 
         var previews = 0;
         foreach (var link in doc.Descendants<LinkInline>().Where(l => !l.IsImage))

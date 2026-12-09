@@ -32,7 +32,7 @@
           <Button x:Name="UpdateButton" DockPanel.Dock="Right" IsVisible="False" Margin="8,0,0,0" Click="OnUpdateClicked" />
           <TextBlock x:Name="PathText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.75" />
         </DockPanel>
-        <TextBox x:Name="SearchBox" Grid.Column="4" Width="210" Watermark="Suchen (Strg+F)" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged" />
+        <TextBox x:Name="SearchBox" Grid.Column="4" Width="210" PlaceholderText="Suchen (Strg+F)" KeyDown="OnSearchKeyDown" TextChanged="OnSearchTextChanged" />
         <TextBlock x:Name="FindCount" Grid.Column="5" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" Opacity="0.8" FontSize="12" />
         <Button Grid.Column="6" Content="▲" Click="OnFindPrev" ToolTip.Tip="Vorheriger Treffer" />
         <Button Grid.Column="7" Content="▼" Click="OnFindNext" ToolTip.Tip="Nächster Treffer" />
@@ -59,7 +59,7 @@
         </TabItem>
         <TabItem x:Name="SearchTab" Header="Suche">
           <DockPanel>
-            <TextBox x:Name="TreeQueryBox" DockPanel.Dock="Top" Margin="6" Watermark="Im ganzen Baum suchen (Enter)" KeyDown="OnTreeQueryKeyDown" />
+            <TextBox x:Name="TreeQueryBox" DockPanel.Dock="Top" Margin="6" PlaceholderText="Im ganzen Baum suchen (Enter)" KeyDown="OnTreeQueryKeyDown" />
             <TextBlock x:Name="TreeSearchStatus" DockPanel.Dock="Top" Margin="8,0,8,6" Opacity="0.7" FontSize="12" />
             <ListBox x:Name="SearchResults" SelectionChanged="OnSearchResultSelected" />
           </DockPanel>

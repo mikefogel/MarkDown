@@ -4,7 +4,7 @@
         Title="Schnellwahl" Width="680" Height="480" MinWidth="420" MinHeight="260"
         WindowStartupLocation="CenterOwner">
   <DockPanel Margin="12">
-    <TextBox x:Name="Query" DockPanel.Dock="Top" Watermark="Dokument oder Überschrift im Baum suchen …"
+    <TextBox x:Name="Query" DockPanel.Dock="Top" PlaceholderText="Dokument oder Überschrift im Baum suchen …"
              TextChanged="OnQueryChanged" KeyDown="OnQueryKeyDown" />
     <TextBlock x:Name="Info" DockPanel.Dock="Bottom" Margin="2,6,2,0" Opacity="0.65" FontSize="12"
                Text="↑↓ wählen · Enter öffnen · Esc schließen" />
