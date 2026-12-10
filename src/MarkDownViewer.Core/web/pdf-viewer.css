@@ -49,8 +49,10 @@ input.pageno { width: 3.6em; text-align: center; }
 
 #stage { position: relative; flex: 1 1 auto; min-width: 0; }
 #viewerContainer { position: absolute; inset: 0; overflow: auto; outline: none; }
-#viewerContainer.hand { cursor: grab; user-select: none; }
-#viewerContainer.hand.dragging { cursor: grabbing; }
+#viewerContainer.hand, #viewerContainer.hand * { cursor: grab; user-select: none; }
+#viewerContainer.hand a, #viewerContainer.hand .annotationLayer section { cursor: pointer; }
+#viewerContainer.hand.dragging, #viewerContainer.hand.dragging * { cursor: grabbing; }
+.tb.tool { font-size: 15px; line-height: 1; padding: 4px 9px; }
 .pdfViewer { --scale-factor: 1; }
 .pdfViewer .page { margin: 8px auto; box-shadow: 0 1px 6px #0003; border: 9px solid transparent !important; border-image: none !important; }
 .pdfViewer .page .canvasWrapper canvas { filter: var(--page-filter); }

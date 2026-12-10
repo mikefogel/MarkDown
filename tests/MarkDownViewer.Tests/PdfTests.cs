@@ -178,6 +178,10 @@ public class PdfServerTests : IAsyncLifetime
         Assert.DoesNotContain("unsafe-eval", csp.Replace("wasm-unsafe-eval", ""));
         Assert.Contains("frame-src 'none'", csp);
 
+        var js = await _http.GetStringAsync(_server.BaseUrl + "a/pdf-viewer.js");
+        Assert.Contains("setTool('hand')", js);
+        Assert.Contains("setTool('select')", js);
+
         var raw = await _http.GetAsync(_server.FileUrl(pdf) + "?raw=1");
         Assert.Equal("application/pdf", raw.Content.Headers.ContentType?.MediaType);
         Assert.Equal(await File.ReadAllBytesAsync(pdf), await raw.Content.ReadAsByteArrayAsync());

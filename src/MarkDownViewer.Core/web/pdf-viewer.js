@@ -71,7 +71,8 @@ const zoomSel = el('select', 'zoomsel'); zoomSel.title = 'Zoom';
 const layoutSel = el('select', 'layoutsel'); layoutSel.title = 'Seitenanordnung';
 [['v0', 'Untereinander'], ['v1', 'Doppelseiten (ungerade links)'], ['v2', 'Doppelseiten (gerade links)'], ['h0', 'Nebeneinander'], ['w0', 'Umbruch']]
   .forEach(([v, t]) => { const o = el('option', '', t); o.value = v; layoutSel.append(o); });
-const handBtn = btn('✋', 'Handwerkzeug: Seite mit der Maus verschieben (h)', () => setHand(!container.classList.contains('hand')));
+const selBtn = btn('↖', 'Auswahl-Werkzeug: Text markieren und kopieren (v)', () => setTool('select'), 'tb tool');
+const handBtn = btn('✋', 'Hand-Werkzeug: Sichtbereich mit der Maus in alle Richtungen verschieben (h)', () => setTool('hand'), 'tb tool');
 const thumbsBtn = btn('☰', 'Miniaturen und Markierungen (t)', () => toggleSide('thumbs'));
 
 const sep = () => el('span', 'sep');
@@ -91,7 +92,7 @@ bar.append(
   btn('−', 'Verkleinern', () => zoomStep(-1)), zoomSel, btn('+', 'Vergrößern', () => zoomStep(1)),
   sep(),
   btn('⟲', 'Nach links drehen (Umschalt+r)', () => rotate(-90)), btn('⟳', 'Nach rechts drehen (r)', () => rotate(90)),
-  layoutSel, handBtn,
+  layoutSel, sep(), selBtn, handBtn,
   sep(),
   btn('ⓘ', 'Eigenschaften der PDF (i)', showProperties),
   el('span', 'grow'),
@@ -109,7 +110,15 @@ layoutSel.addEventListener('change', () => {
 
 function zoomStep(dir) { dir > 0 ? viewer.increaseScale({ steps: 1 }) : viewer.decreaseScale({ steps: 1 }); }
 function rotate(d) { viewer.pagesRotation = (viewer.pagesRotation + d + 360) % 360; }
-function setHand(on) { container.classList.toggle('hand', on); handBtn.classList.toggle('on', on); }
+function setTool(t) {
+  const hand = t === 'hand';
+  container.classList.toggle('hand', hand);
+  handBtn.classList.toggle('on', hand); selBtn.classList.toggle('on', !hand);
+  handBtn.setAttribute('aria-pressed', hand); selBtn.setAttribute('aria-pressed', !hand);
+  window.__tool = t;
+  if (hand) getSelection()?.removeAllRanges();
+}
+setTool('select');
 
 pageInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') { gotoPageText(pageInput.value); container.focus(); }
@@ -645,15 +654,23 @@ window.__preparePrint = async function () {
 window.addEventListener('afterprint', () => { document.getElementById('printRoot')?.remove(); window.__printReady = false; });
 
 // ---------- Hand, Rad, Tastatur ----------
-let drag = null;
+let drag = null, dragMoved = false;
 container.addEventListener('pointerdown', e => {
   if (!container.classList.contains('hand') || e.button !== 0) return;
-  drag = { x: e.clientX, y: e.clientY, l: container.scrollLeft, t: container.scrollTop };
-  container.setPointerCapture(e.pointerId); container.classList.add('dragging'); e.preventDefault();
+  drag = { x: e.clientX, y: e.clientY, l: container.scrollLeft, t: container.scrollTop, id: e.pointerId }; dragMoved = false;
 });
-container.addEventListener('pointermove', e => { if (drag) { container.scrollLeft = drag.l - (e.clientX - drag.x); container.scrollTop = drag.t - (e.clientY - drag.y); } });
+container.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  // erst ab ein paar Pixeln ziehen: ein einfacher Klick (z. B. auf einen Link) bleibt ein Klick
+  if (!dragMoved && Math.abs(dx) + Math.abs(dy) < 4) return;
+  if (!dragMoved) { dragMoved = true; container.setPointerCapture(drag.id); container.classList.add('dragging'); }
+  container.scrollLeft = drag.l - dx; container.scrollTop = drag.t - dy;
+});
 const endDrag = () => { drag = null; container.classList.remove('dragging'); };
 container.addEventListener('pointerup', endDrag); container.addEventListener('pointercancel', endDrag);
+container.addEventListener('click', e => { if (dragMoved) { e.preventDefault(); e.stopPropagation(); dragMoved = false; } }, true);
+container.addEventListener('dragstart', e => { if (container.classList.contains('hand')) e.preventDefault(); });
 container.addEventListener('wheel', e => {
   if (!e.ctrlKey) return;
   e.preventDefault();
@@ -699,7 +716,8 @@ document.addEventListener('keydown', e => {
   else if (k === 'R') { e.preventDefault(); rotate(-90); }
   else if (k === 't') { e.preventDefault(); toggleSide('thumbs'); }
   else if (k === 'm') { e.preventDefault(); toggleSide('marks'); }
-  else if (k === 'h') { e.preventDefault(); setHand(!container.classList.contains('hand')); }
+  else if (k === 'h') { e.preventDefault(); setTool('hand'); }
+  else if (k === 'v') { e.preventDefault(); setTool('select'); }
   else if (k === 'i') { e.preventDefault(); showProperties(); }
   else if (k === 'F3') { e.preventDefault(); window.__find(findController.state?.query || '', e.shiftKey ? -1 : 1); }
 });

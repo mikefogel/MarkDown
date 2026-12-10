@@ -25,6 +25,8 @@ public class ImageTests : IAsyncLifetime
         res.EnsureSuccessStatusCode();
         var html = await res.Content.ReadAsStringAsync();
         Assert.Contains("<img id=\"img\"", html);
+        Assert.Contains("id=\"tHand\"", html);
+        Assert.Contains("id=\"tSel\"", html);
         Assert.DoesNotContain("raw=1", html);
         var csp = string.Join(' ', res.Headers.GetValues("Content-Security-Policy"));
         Assert.Contains("img-src 'self'", csp);

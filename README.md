@@ -81,11 +81,11 @@ Oben die Menüleiste (**Datei, Ansicht, Lesezeichen, Markierungen, Hilfe**), dar
 
 Verlinkte Bilder (`[Plan](plan.png)`) öffnen direkt im Viewer: **PNG, JPG, BMP, SVG** (außerdem GIF, WebP) – im Tab, mit Zurück, eingepasst ins Fenster. SVG läuft ohne Skripte, die Bilddatei wird nie verändert.
 
-- **Bedienung:** Mausrad = zoomen (zum Mauszeiger hin), Ziehen = verschieben, Doppelklick oder `0` = eingepasst ↔ Originalgröße, `+`/`-` = Zoom, `r` / `Umschalt+r` = drehen, `←`/`→` = vorheriges/nächstes Bild im Ordner
+- **Bedienung:** Mausrad = zoomen (zum Mauszeiger hin), Ziehen = verschieben (Hand-Werkzeug; mit dem Auswahl-Werkzeug `v` zieht man stattdessen einen Rahmen auf und zoomt hinein, `h` zurück zur Hand), Doppelklick oder `0` = eingepasst ↔ Originalgröße, `+`/`-` = Zoom, `r` / `Umschalt+r` = drehen, `←`/`→` = vorheriges/nächstes Bild im Ordner
 - **Option „Bilder im Baum und in Ordner-Übersichten“** (Menü Ansicht, Standard aus): verlinkte Bilder erscheinen als Blätter im Baum, und die Ordner-Übersicht bekommt eine Galerie mit Vorschaubildern
 
 <p align="center">
-<img src="docs/screenshots/17-bildansicht.png" alt="Bildansicht mit Zoom-Angabe und Position im Ordner" width="860">
+<img src="docs/screenshots/17-bildansicht.png" alt="Bildansicht mit Werkzeugen Hand und Auswahl, Zoom-Angabe und Position im Ordner" width="860">
 </p>
 
 <p align="center">
@@ -97,7 +97,7 @@ Verlinkte Bilder (`[Plan](plan.png)`) öffnen direkt im Viewer: **PNG, JPG, BMP,
 
 PDFs öffnen wie Markdown-Dokumente: im Tab, mit Zurück/Vor, Lesezeichen und gemerkter Leseposition – aus Drag & Drop, dem Datei-Dialog, der Befehlszeile oder per Link aus einem Markdown-Dokument (`[Anhang](anhang.pdf#page=3)`). Die PDF-Datei wird **nie verändert**.
 
-- **Anzeige** mit pdf.js: fortlaufendes Scrollen, markier- und kopierbarer Text, Links und Formularfelder der PDF, Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Doppelseiten, nebeneinander, Umbruch, Handwerkzeug, Miniaturen, Seitenzahl-Feld mit Seitenbeschriftungen. Hell, Dunkel und Sepia
+- **Anzeige** mit pdf.js: fortlaufendes Scrollen, markier- und kopierbarer Text, Links und Formularfelder der PDF, Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Doppelseiten, nebeneinander, Umbruch, **Auswahl- und Hand-Werkzeug** (wie im Acrobat: Text markieren oder den Sichtbereich in alle Richtungen verschieben), Miniaturen, Seitenzahl-Feld mit Seitenbeschriftungen. Hell, Dunkel und Sepia
 - **Gliederung** der PDF (ihre Lesezeichen) in der Seitenleiste; im **Baum** erscheinen PDFs als Blätter unter dem Markdown-Dokument, das sie verlinkt, auch in der Ordner-Übersicht
 - **Suche** in der PDF mit allen Treffern markiert; mit **Baum** über alle PDFs und Markdown-Dokumente des Baums (Trefferliste mit Seitenzahl)
 - **Markieren und Notizen:** vier Farben, Notiz je Markierung, Liste mit Sprung – gespeichert im Benutzerordner, nicht in der PDF
@@ -106,7 +106,7 @@ PDFs öffnen wie Markdown-Dokumente: im Tab, mit Zurück/Vor, Lesezeichen und ge
 - Nicht dabei: PDFs bearbeiten oder signieren, OCR; JavaScript in PDFs bleibt aus
 
 <p align="center">
-<img src="docs/screenshots/15-pdf-ansicht.png" alt="PDF-Ansicht mit Gliederung in der Seitenleiste" width="860">
+<img src="docs/screenshots/15-pdf-ansicht.png" alt="PDF-Ansicht mit Gliederung und den Werkzeugen Auswahl und Hand (Hand aktiv)" width="860">
 </p>
 
 <p align="center">

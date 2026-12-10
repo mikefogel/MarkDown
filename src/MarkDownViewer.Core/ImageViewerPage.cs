@@ -33,12 +33,17 @@ public static class ImageViewerPage
               #stage.drag { cursor:grabbing; }
               #img { position:absolute; left:50%; top:50%; transform-origin:center; max-width:none; max-height:none;
                 background:conic-gradient(var(--c1) 25%,var(--c2) 0 50%,var(--c1) 0 75%,var(--c2) 0) 0 0/16px 16px; box-shadow:0 1px 8px #0003; -webkit-user-drag:none; }
+              #tools { position:absolute; right:10px; top:10px; z-index:2; display:flex; gap:2px; background:var(--bar); border:1px solid #0002; border-radius:7px; padding:2px; }
+              #tools button { font:inherit; font-size:15px; line-height:1; min-width:30px; padding:5px 8px; border:1px solid transparent; border-radius:5px; background:transparent; color:var(--fg); cursor:pointer; }
+              #tools button.on { background:var(--bg); border-color:#0003; }
+              #stage.select { cursor:crosshair; }
+              #frame { position:absolute; border:1.5px dashed var(--fg); background:#3b7a9922; pointer-events:none; display:none; }
               #info { flex:0 0 auto; padding:6px 12px; background:var(--bar); color:var(--muted); font-size:12.5px; text-align:center; overflow-wrap:anywhere; border-top:1px solid #0001; }
               #info b { color:var(--fg); }
             </style>
             </head>
             <body data-prev="{{E(prev)}}" data-next="{{E(next)}}">
-            <div id="stage"><img id="img" src="{{E(fileUrl(path))}}" alt="{{E(name)}}" draggable="false"></div>
+            <div id="stage"><div id="tools"><button id="tHand" type="button" title="Hand-Werkzeug: Bild verschieben (h)">✋</button><button id="tSel" type="button" title="Auswahl-Werkzeug: Rahmen aufziehen und hineinzoomen (v)">↖</button></div><div id="frame"></div><img id="img" src="{{E(fileUrl(path))}}" alt="{{E(name)}}" draggable="false"></div>
             <div id="info"><b>{{E(name)}}</b> · <span id="dim"></span>{{E(sizeText)}}{{(pos.Length > 0 ? " · " + E(pos) : "")}} · <span id="zoom"></span></div>
             <script nonce="{{nonce}}">
             (() => {
@@ -69,11 +74,41 @@ public static class ImageViewerPage
               img.complete && img.naturalWidth ? ready() : (img.onload = ready, img.onerror = () => { document.getElementById('info').textContent = 'Das Bild konnte nicht geladen werden.'; window.__ready = true; });
               window.addEventListener('resize', () => { if (fit) refit(); });
               stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(Math.pow(1.0015, -e.deltaY * (e.deltaMode === 1 ? 33 : 1)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-              let drag = null;
-              stage.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx, ty }; stage.setPointerCapture(e.pointerId); stage.classList.add('drag'); });
-              stage.addEventListener('pointermove', e => { if (!drag) return; tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; fit = false; apply(); });
-              const end = () => { drag = null; stage.classList.remove('drag'); };
-              stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+              let tool = 'hand', drag = null, frame = null;
+              const frameEl = document.getElementById('frame'), tHand = document.getElementById('tHand'), tSel = document.getElementById('tSel');
+              const setTool = t => { tool = t; window.__tool = t; stage.classList.toggle('select', t === 'select'); tHand.classList.toggle('on', t === 'hand'); tSel.classList.toggle('on', t === 'select'); };
+              tHand.addEventListener('click', () => setTool('hand')); tSel.addEventListener('click', () => setTool('select'));
+              tHand.addEventListener('pointerdown', e => e.stopPropagation()); tSel.addEventListener('pointerdown', e => e.stopPropagation());
+              setTool('hand');
+              const hideFrame = () => { frame = null; frameEl.style.display = 'none'; };
+              const rectOf = f => { const x = Math.min(f.x0, f.x1), y = Math.min(f.y0, f.y1); return { x, y, w: Math.abs(f.x1 - f.x0), h: Math.abs(f.y1 - f.y0) }; };
+              stage.addEventListener('pointerdown', e => {
+                if (e.button !== 0) return;
+                stage.setPointerCapture(e.pointerId);
+                const r = stage.getBoundingClientRect();
+                if (tool === 'select') { frame = { x0: e.clientX - r.left, y0: e.clientY - r.top, x1: e.clientX - r.left, y1: e.clientY - r.top }; return; }
+                drag = { x: e.clientX, y: e.clientY, tx, ty }; stage.classList.add('drag');
+              });
+              stage.addEventListener('pointermove', e => {
+                if (frame) {
+                  const r = stage.getBoundingClientRect(); frame.x1 = e.clientX - r.left; frame.y1 = e.clientY - r.top;
+                  const q = rectOf(frame); Object.assign(frameEl.style, { display: 'block', left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' });
+                  return;
+                }
+                if (!drag) return; tx = drag.tx + e.clientX - drag.x; ty = drag.ty + e.clientY - drag.y; fit = false; apply();
+              });
+              const zoomToFrame = () => {
+                const q = rectOf(frame); hideFrame();
+                if (q.w < 5 || q.h < 5) return;
+                const ns = Math.min(32, Math.max(0.02, s * Math.min(stage.clientWidth / q.w, stage.clientHeight / q.h)));
+                const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2, k = ns / s;
+                // Der Rahmenmittelpunkt soll nach dem Zoomen in der Fenstermitte liegen
+                const fx = q.x + q.w / 2, fy = q.y + q.h / 2;
+                tx = -(fx - cx - tx) * k; ty = -(fy - cy - ty) * k;
+                s = ns; fit = false; apply();
+              };
+              const end = () => { if (frame) zoomToFrame(); drag = null; stage.classList.remove('drag'); };
+              stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', () => { hideFrame(); end(); });
               stage.addEventListener('dblclick', toggle);
               document.addEventListener('keydown', e => {
                 if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -81,6 +116,9 @@ public static class ImageViewerPage
                 switch (e.key) {
                   case 'ArrowLeft': case 'PageUp': go(document.body.dataset.prev); break;
                   case 'ArrowRight': case 'PageDown': go(document.body.dataset.next); break;
+                  case 'h': setTool('hand'); break;
+                  case 'v': setTool('select'); break;
+                  case 'Escape': hideFrame(); break;
                   case '0': toggle(); break;
                   case '+': case '=': zoomAt(1.25, cx, cy); break;
                   case '-': zoomAt(0.8, cx, cy); break;

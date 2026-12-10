@@ -92,7 +92,7 @@ Im Menü **Datei**: **Als HTML exportieren** erzeugt eine einzelne Datei mit Bil
 
 PDFs lassen sich wie Markdown-Dokumente öffnen: im Tab, mit Zurück/Vor, Lesezeichen und gemerkter Leseposition. Die PDF-Datei selbst wird **nie verändert**.
 
-- **Ansicht:** Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Seitenanordnung (untereinander, Doppelseiten, nebeneinander, Umbruch), Handwerkzeug, Seitenzahl-Feld. Hell, Dunkel und Sepia gelten auch für PDFs.
+- **Ansicht:** Zoom (Seitenbreite, ganze Seite, Originalgröße, Prozent), Drehen, Seitenanordnung (untereinander, Doppelseiten, nebeneinander, Umbruch), Seitenzahl-Feld. **Werkzeuge** wie im Acrobat: **Auswahl** (↖, Text markieren und kopieren, Markierungen setzen) und **Hand** (✋, ziehen verschiebt den Sichtbereich in alle Richtungen, nützlich beim Hineinzoomen; Links bleiben klickbar). Hell, Dunkel und Sepia gelten auch für PDFs.
 - **Seitenleiste:** **Gliederung** zeigt die Lesezeichen der PDF; im **Baum** steht die PDF unter dem Markdown-Dokument, das sie verlinkt.
 - **Suchen:** das Suchfeld sucht in der PDF (alle Treffer markiert); mit Haken **Baum** auch in allen PDFs und Dokumenten des Baums (Treffer mit Seitenzahl).
 - **Markieren und Notizen:** Text markieren, Farbe wählen oder 📝 für eine Notiz. Ein Klick auf eine Markierung bearbeitet oder löscht sie. Die Liste steht links im Reiter **Markierungen** (`m`) und im Menü **Markierungen**. Gespeichert wird neben dem Programm, nicht in der PDF.
@@ -110,7 +110,8 @@ PDFs lassen sich wie Markdown-Dokumente öffnen: im Tab, mit Zurück/Vor, Leseze
 | `Pos1` / `Ende`, `G` | Erste / letzte Seite |
 | `j` / `k` | Ein Stück scrollen |
 | `r` / `Umschalt+r` | Drehen |
-| `t` / `m` / `i` / `h` | Miniaturen / Markierungen / Eigenschaften / Handwerkzeug |
+| `v` / `h` | Auswahl-Werkzeug / Hand-Werkzeug |
+| `t` / `m` / `i` | Miniaturen / Markierungen / Eigenschaften |
 | `Strg +`/`−`/`0` | Zoom |
 
 ## Bilder
@@ -120,7 +121,8 @@ Verlinkte Bilder (PNG, JPG, BMP, SVG, GIF, WebP) öffnen im Viewer, eingepasst i
 | Bedienung | Wirkung (nur bei Bildern) |
 |---|---|
 | Mausrad | Zoomen (zum Mauszeiger hin) |
-| Ziehen mit der Maus | Verschieben |
+| Ziehen mit der Maus | Verschieben (Hand-Werkzeug, Standard) |
+| `v` / `h` | Auswahl-Werkzeug (Rahmen aufziehen und hineinzoomen, `Esc` verwirft) / Hand-Werkzeug |
 | Doppelklick oder `0` | Eingepasst ↔ Originalgröße |
 | `+` / `-` | Zoom |
 | `r` / `Umschalt+r` | 90° drehen (im / gegen den Uhrzeigersinn) |
